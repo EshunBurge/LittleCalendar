@@ -1,17 +1,1687 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
-    <title>Little Calendar</title>
-    <link rel="stylesheet" href="fonts.css" />
-    <link rel="stylesheet" href="widget.css" />
-    <link rel="stylesheet" href="app.css" />
-  </head>
-  <body>
-    <div id="app"></div>
-    <script src="widget.js"></script>
-    <script src="store.js"></script>
-    <script src="script.js"></script>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Calendar</title>
+<script>document.documentElement.classList.add("js")</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Figtree:wght@400;500;600;700;800&family=Fraunces:wght@500;700&family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Jersey+15&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Plan: a calm, premium product page. Warm-white paper, deep violet ink, one accent. Realism comes from light: layered soft shadows, glass, a metal-and-glass monitor with a reflection, wallpapers behind every widget. Motion: headline words rise in, the monitor tilts flat as you scroll while a cursor drives the settings, sections fade up with blur, cards track the pointer with a spotlight and tilt, fonts scroll in a marquee, numbers count up, a to-do ticks itself. */
+:root{
+  --paper:#F7F4FB; --white:#fff; --ink:#1D1233; --muted:#665B7B; --acc:#7B3FC4; --acc2:#E24BA8; --line:rgba(40,20,80,.09);
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --sh1:0 1px 1px rgba(30,10,60,.05),0 4px 8px rgba(30,10,60,.05),0 16px 32px rgba(30,10,60,.07),0 40px 80px rgba(30,10,60,.08);
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;overflow-x:clip}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:1.0625rem;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+/* Little Calendar widget styles. Shared by the app and the website demo.
+   Everything is sized in em so the Size setting scales the whole widget. */
+.lc {
+  color: var(--ink);
+  --o1: #F3E6FF; --o2: #E0BDFF; --bd: #C079FF; --in: #FFF1F8; --ib: #E5B3EA; --st: #7B3FC4; --ink: #2E1A52;
+  --pill: rgba(255, 255, 255, 0.78); --field: #FFFFFF;
+  --dfont: "Jersey 15", system-ui, sans-serif; --dw: 400; --dadj: 1.3;
+  --tfont: "Figtree", system-ui, sans-serif; --tw: 700; --tadj: 1;
+  --w: 13.375; --rad: 1.4em; --bw: 2px;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
+  width: calc(var(--w) * 1em);
+  padding: 1em 1.0625em;
+  border-radius: var(--rad);
+  border: var(--bw) solid var(--bd);
+  color: var(--ink);
+  font-family: var(--tfont);
+  font-size: 16px;
+  line-height: 1.25;
+  user-select: none;
+  -webkit-user-select: none;
+  background: linear-gradient(135deg, var(--o1), var(--o2));
+}
+
+.lc *, .lc *::before, .lc *::after { box-sizing: border-box; }
+.lc [hidden] { display: none !important; }
+.lc.bg-solid { background: var(--o1); }
+.lc.bg-dots { background: radial-gradient(var(--ib) 1.2px, transparent 1.6px) 0 0 / 0.7em 0.7em, linear-gradient(135deg, var(--o1), var(--o2)); }
+.lc.bg-grid { background: linear-gradient(var(--ib) 1px, transparent 1px) 0 0 / 1em 1em, linear-gradient(90deg, var(--ib) 1px, transparent 1px) 0 0 / 1em 1em, linear-gradient(135deg, var(--o1), var(--o2)); }
+
+/* ----- title pill ----- */
+.lc-title {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 1.9em;
+  padding: 0 2em;
+  justify-content: center;
+  align-items: center;
+  border-radius: 6.25em;
+  border: 1px solid var(--bd);
+  background: var(--pill);
+  color: var(--ink);
+  flex: none;
+  font-family: var(--dfont);
+  font-weight: var(--dw);
+  font-size: 1em;
+  line-height: 1;
+}
+
+.lc-titletext { font-size: calc(0.85em * var(--dadj)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.lc-gear {
+  font-size: 1em;
+  position: absolute;
+  top: 1em;
+  right: 1.45em;
+  height: 1.9em;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 0.45em;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* with no title pill, the button becomes a small chip in the corner */
+.lc.notitle { padding-top: 1.4em; }
+.lc.notitle .lc-gear { top: 0.35em; right: 0.5em; height: 1.4em; background: var(--pill); opacity: 0.6; }
+.lc.notitle .lc-gear:hover, .lc.notitle .lc-gear:focus-visible { opacity: 1; }
+
+.lc-gear i { width: 3px; height: 3px; background: var(--ink); }
+button.lc-gear:hover, button.lc-gear:focus-visible { background: var(--o2); outline: none; }
+
+/* ----- body ----- */
+.lc-body {
+  display: flex;
+  width: 100%;
+  min-height: 9.5em;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.75em 0.5em;
+  border-radius: calc(var(--rad) * 0.75);
+  border: 3px solid var(--ib);
+  background: var(--in);
+}
+
+.lc.nocard .lc-body { background: transparent; border-color: transparent; }
+
+.lc-greet { font-weight: var(--tw); font-size: calc(0.9em * var(--tadj)); text-align: center; }
+
+.lc-date { display: flex; flex-direction: column; align-items: center; gap: 0.1em; max-width: 100%; }
+
+.lc-wd {
+  order: -2;
+  font-family: var(--tfont); font-weight: var(--tw);
+  font-size: calc(0.8em * var(--tadj));
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--st);
+}
+
+.lc-day {
+  color: var(--ink);
+  text-shadow: 3px 3px 0 var(--ib);
+  font-family: var(--dfont); font-weight: var(--dw);
+  font-size: calc(5.2em * var(--dadj));
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-mon {
+  max-width: 100%;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-family: var(--dfont); font-weight: var(--dw);
+  font-size: calc(1.45em * var(--dadj));
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+}
+
+.lc-time {
+  color: var(--st);
+  font-family: var(--dfont); font-weight: var(--dw);
+  font-size: calc(1.45em * var(--dadj));
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-clock2 {
+  display: flex; gap: 0.6em; align-items: baseline; justify-content: center;
+  font-size: calc(0.9em * var(--tadj)); font-weight: var(--tw);
+}
+.lc-c2l { color: var(--st); }
+.lc-c2t { font-variant-numeric: tabular-nums; }
+
+/* ----- month grid ----- */
+.lc-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr); width: 100%;
+  font-size: calc(0.72em * var(--tadj)); text-align: center; font-weight: var(--tw);
+  row-gap: 0.15em;
+}
+.lc-grid .h { color: var(--st); }
+.lc-grid .d { line-height: 1.7; border-radius: 50%; font-variant-numeric: tabular-nums; }
+.lc-grid .today { background: var(--st); color: var(--in); }
+
+/* ----- countdown ----- */
+.lc-count { display: flex; align-items: baseline; justify-content: center; gap: 0.4em; text-align: center; flex-wrap: wrap; }
+.lc-count b { font-family: var(--dfont); font-weight: var(--dw); font-size: calc(1.9em * var(--dadj)); color: var(--st); line-height: 1; }
+.lc-note { text-align: center; font-style: italic; font-weight: var(--tw); font-size: calc(0.9em * var(--tadj)); line-height: 1.25; max-width: 100%; overflow-wrap: anywhere; padding: 0 0.3em; }
+.lc-count span { font-size: calc(0.85em * var(--tadj)); font-weight: var(--tw); }
+
+/* ----- to-dos ----- */
+.lc-todo { width: 100%; }
+.lc-todo.lead { border-top: 2px dashed var(--ib); padding-top: 0.5em; }
+.lc-todos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15em; }
+.lc-todos li { display: flex; align-items: center; gap: 0.45em; min-height: 1.5em; }
+
+.lc-check {
+  flex: none; width: 1em; height: 1em; padding: 0;
+  border: 2px solid var(--st); border-radius: 3px; background: var(--field); cursor: pointer;
+}
+.lc-check.done { background: var(--st); box-shadow: inset 0 0 0 2px var(--field); }
+.lc-check:focus-visible, .lc-del:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.lc-txt {
+  flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: calc(0.9em * var(--tadj)); font-weight: var(--tw); cursor: text;
+}
+.lc-txt.done { text-decoration: line-through; opacity: 0.55; }
+
+.lc-del {
+  flex: none; width: 1.1em; height: 1.1em; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ink); font-size: 1em; line-height: 1; opacity: 0; cursor: pointer;
+}
+.lc-todos li:hover .lc-del, .lc-del:focus-visible { opacity: 0.8; }
+.lc-del:hover { background: var(--ib); }
+
+.lc-todo input {
+  width: 100%; border: 2px solid var(--ib); border-radius: 0.5em; padding: 0.25em 0.45em;
+  background: var(--field); color: var(--ink);
+  font-family: var(--tfont); font-weight: var(--tw); font-size: calc(0.9em * var(--tadj));
+  user-select: text; -webkit-user-select: text; cursor: text;
+}
+.lc-todo input.edit { flex: 1; min-width: 0; padding: 0.1em 0.35em; }
+.lc-todo input::placeholder { color: var(--st); opacity: 0.85; }
+.lc-todo input:focus { outline: 2px solid var(--st); outline-offset: 1px; }
+.lc-add { margin: 0.3em 0 0; }
+
+/* Settings form styles (scoped to .lcs). Shared by the app and the website. */
+.lcs {
+  --s-ink: #2E1A52; --s-muted: #5A4A78; --s-line: #E2CFF5; --s-acc: #7B3FC4; --s-bg: #FFFFFF;
+  font-family: "Figtree", system-ui, "Segoe UI", Arial, sans-serif;
+  font-size: 14px; color: var(--s-ink); line-height: 1.4;
+}
+.lcs *, .lcs *::before, .lcs *::after { box-sizing: border-box; }
+.lcs [hidden] { display: none !important; }
+
+.lcs-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 14px; background: #F3EAFB; border-radius: 12px; }
+.lcs-tab {
+  flex: 1; padding: 8px 10px; border: 0; border-radius: 9px; background: transparent;
+  font: inherit; font-weight: 700; color: var(--s-muted); cursor: pointer;
+}
+.lcs-tab[aria-selected="true"] { background: var(--s-bg); color: var(--s-ink); box-shadow: 0 1px 3px rgba(46, 26, 82, 0.18); }
+.lcs-tab:focus-visible { outline: 2px solid var(--s-ink); outline-offset: 2px; }
+
+.lcs-group { padding: 4px 0 14px; margin-bottom: 12px; border-bottom: 1px solid var(--s-line); display: flex; flex-direction: column; gap: 10px; }
+.lcs-group:last-child { border-bottom: 0; margin-bottom: 0; }
+.lcs-group h3 { margin: 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--s-acc); font-weight: 800; }
+
+.lcs-row { display: flex; flex-direction: column; gap: 6px; }
+.lcs-row.toggle { flex-direction: row; }
+.lcs-lbl { font-weight: 700; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
+.lcs-val { font-weight: 500; color: var(--s-muted); font-variant-numeric: tabular-nums; }
+.lcs-note { margin: 0; color: var(--s-muted); font-size: 13px; }
+
+.lcs select, .lcs input[type="text"], .lcs input[type="date"] {
+  width: 100%; padding: 8px 10px; border: 2px solid var(--s-line); border-radius: 10px;
+  background: var(--s-bg); color: var(--s-ink); font: inherit; font-weight: 500;
+}
+.lcs select:focus-visible, .lcs input:focus-visible { outline: 2px solid var(--s-acc); outline-offset: 1px; }
+.lcs input[type="range"] { width: 100%; accent-color: var(--s-acc); }
+
+/* switch */
+.lcs-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; }
+.lcs-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.lcs-sw { flex: none; width: 36px; height: 20px; border-radius: 99px; background: #D8C8EC; position: relative; transition: background 0.15s; }
+.lcs-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.lcs-toggle input:checked + .lcs-sw { background: var(--s-acc); }
+.lcs-toggle input:checked + .lcs-sw::after { transform: translateX(16px); }
+.lcs-toggle input:focus-visible + .lcs-sw { outline: 2px solid var(--s-ink); outline-offset: 2px; }
+.lcs-toggle .lcs-lbl { font-weight: 600; }
+
+.lcs-row.coloropt { flex-direction: row; align-items: center; gap: 10px; }
+.lcs-color { flex: none; width: 34px; height: 28px; padding: 0; border: 2px solid var(--s-line); border-radius: 8px; background: none; cursor: pointer; }
+
+.lcs-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lcs-swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid; padding: 0; cursor: pointer; }
+.lcs-swatch[aria-pressed="true"] { outline: 3px solid var(--s-ink); outline-offset: 2px; }
+.lcs-swatch:focus-visible { outline: 3px solid var(--s-acc); outline-offset: 2px; }
+.lcs-custom { display: flex; align-items: center; gap: 6px; font-weight: 500; font-size: 13px; cursor: pointer; padding: 2px 8px 2px 2px; border-radius: 99px; }
+.lcs-custom.on { outline: 3px solid var(--s-ink); outline-offset: 1px; }
+.lcs-custom input { width: 30px; height: 30px; padding: 0; border: 2px solid var(--s-line); border-radius: 50%; background: none; cursor: pointer; }
+
+.lcs-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.lcs-btn { padding: 8px 14px; border: 2px solid var(--s-ink); border-radius: 99px; background: var(--s-bg); color: var(--s-ink); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+.lcs-btn:hover { background: #F3EAFB; }
+.lcs-btn.danger { background: var(--s-ink); color: #fff; }
+.lcs-btn:focus-visible { outline: 3px solid var(--s-acc); outline-offset: 2px; }
+
+/* looks */
+.lcs-looks { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.lcs-look {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 8px; border: 2px solid var(--s-line); border-radius: 12px; text-align: center;
+  background: var(--s-bg); color: var(--s-ink); font: inherit; font-weight: 700; font-size: 12px; line-height: 1.2; cursor: pointer;
+}
+.lcs-look:hover { border-color: var(--s-acc); }
+.lcs-look:focus-visible { outline: 3px solid var(--s-acc); outline-offset: 2px; }
+.lcs-chip { flex: none; width: 34px; height: 34px; border-radius: 8px; border: 2px solid rgba(46, 26, 82, 0.25); }
+
+/* widgets float: realistic layered shadow */
+.lc{box-shadow:0 1px 2px rgba(20,5,50,.12),0 8px 16px rgba(20,5,50,.14),0 24px 48px rgba(20,5,50,.16)}
+
+/* ---------- reveal ---------- */
+.js .rv{opacity:0;transform:translateY(46px) scale(.97);filter:blur(10px);transition:opacity .9s var(--ease),transform .9s var(--ease),filter .9s var(--ease);transition-delay:calc(var(--i,0)*80ms)}
+.js .rv.in{opacity:1;transform:none;filter:none}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .js .rv{opacity:1;transform:none;filter:none}
+}
+.prog{position:fixed;left:0;top:0;height:3px;width:100%;z-index:60;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--acc),var(--acc2))}
+
+
+/* ---------- realism: film grain, glass highlights ---------- */
+body::after{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;background:var(--grain);opacity:.05;mix-blend-mode:multiply}
+.wall::after,.lk .bgp::after,.case .pane::after,.bt .pane::after,.desk::after{content:"";position:absolute;inset:0;background:var(--grain);opacity:.22;mix-blend-mode:soft-light;pointer-events:none}
+.bt .pane,.case .pane{position:relative}
+.lc{box-shadow:0 1px 2px rgba(20,5,50,.12),0 8px 16px rgba(20,5,50,.14),0 24px 48px rgba(20,5,50,.16),inset 0 1px 0 rgba(255,255,255,.55)}
+.dock b{position:relative}
+.dock b::after{content:"";position:absolute;inset:13px;border-radius:var(--r,50%);border:3px solid rgba(255,255,255,.88)}
+.dock b::before{content:"";position:absolute;left:50%;bottom:-7px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:rgba(255,255,255,.85)}
+.mon .bezel{background:linear-gradient(160deg,#4A4A53 0%,#1B1B20 40%,#0C0C0F 100%)}
+.bezel::before{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;background:linear-gradient(100deg,rgba(255,255,255,.18),rgba(255,255,255,0) 22%,rgba(255,255,255,0) 78%,rgba(255,255,255,.1));mix-blend-mode:screen}
+.table{position:absolute;left:-10%;right:-10%;bottom:-70px;height:120px;z-index:-3;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(229,220,242,.9));border-radius:50% 50% 0 0/40% 40% 0 0}
+.faqsub{margin-bottom:34px}
+.foot .wrap{align-items:center}
+.foot nav{display:flex;gap:22px}
+.foot nav a{text-decoration:none;font-weight:600}
+.foot nav a:hover{color:var(--acc)}
+
+
+/* ---------- desktop realism ---------- */
+.wallsvg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 100% at 50% 40%,transparent 55%,rgba(10,0,30,.35))}
+.dicons{position:absolute;right:22px;top:46px;display:flex;flex-direction:column;gap:18px;z-index:1;align-items:center}
+.dic{display:flex;flex-direction:column;align-items:center;gap:5px;width:78px;color:#fff;font-size:12px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.55);text-align:center;line-height:1.2}
+.dic i{display:block;width:54px;height:42px;border-radius:7px 7px 6px 6px;position:relative;box-shadow:0 3px 6px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+.dic i::before{content:"";position:absolute;left:0;top:-6px;width:24px;height:9px;border-radius:5px 5px 0 0;background:inherit;filter:brightness(.92)}
+.dic.doc i{width:42px;height:54px;border-radius:5px;background:linear-gradient(#fff,#E6E3F0)!important}
+.dic.doc i::before{left:auto;right:0;top:0;width:12px;height:12px;border-radius:0 5px 0 0;background:linear-gradient(225deg,transparent 50%,#C9C4DB 50%);filter:none}
+.bgwin{position:absolute;left:410px;top:118px;width:400px;height:340px;border-radius:11px;background:#FBFAFE;z-index:1;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.14),0 14px 36px rgba(10,0,40,.35);color:#6c6483}
+.bgwin .tb{height:30px;background:linear-gradient(#F1EEF8,#E7E2F1);border-bottom:1px solid rgba(0,0,0,.08);display:flex;align-items:center;gap:7px;padding:0 11px;font-size:11.5px;font-weight:700;color:#8a82a3;position:relative}
+.bgwin .tb u{width:11px;height:11px;border-radius:50%;background:#D5D0E0;display:block}
+.bgwin .tb em{position:absolute;left:52px;font-style:normal}
+.bgwin .bd{display:flex;height:calc(100% - 30px)}
+.bgwin .sb{width:112px;background:#F1EEF8;border-right:1px solid rgba(0,0,0,.06);padding:10px 8px;display:flex;flex-direction:column;gap:7px}
+.bgwin .sb s{display:block;height:9px;border-radius:4px;background:#DCD7EA;text-decoration:none}
+.bgwin .sb s:first-child{background:#C9B8EE}
+.bgwin .ct{flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:9px}
+.bgwin .ct b{display:block;height:15px;width:55%;border-radius:4px;background:#CFC8E0;margin-bottom:5px}
+.bgwin .ct s{display:block;height:8px;border-radius:4px;background:#E6E2F0;text-decoration:none}
+
+/* ---------- nav ---------- */
+.nav{position:fixed;left:0;right:0;top:0;z-index:50;padding:14px 0;transition:background .3s,box-shadow .3s,padding .3s}
+.nav.sc{background:rgba(247,244,251,.78);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);box-shadow:0 1px 0 var(--line);padding:9px 0}
+.nav .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.1rem;text-decoration:none;letter-spacing:-.02em}
+.brand svg{width:30px;height:30px;display:block;filter:drop-shadow(0 2px 4px rgba(123,63,196,.35))}
+.nav nav{display:flex;gap:26px;align-items:center}
+.nav nav a{font-weight:600;font-size:.95rem;text-decoration:none;color:var(--muted);transition:color .2s}
+.nav nav a:hover{color:var(--ink)}
+.nav nav a.pill{color:#fff;background:var(--ink);padding:8px 18px;border-radius:99px}
+.nav nav a.pill:hover{background:var(--acc)}
+@media (max-width:640px){.nav nav a:not(.pill){display:none}}
+
+/* ---------- hero ---------- */
+.hero{position:relative;padding:140px 0 40px;overflow:hidden;text-align:center}
+.aur{position:absolute;inset:0;pointer-events:none;z-index:0}
+.aur i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75}
+.aur i:nth-child(1){width:520px;height:520px;left:-6%;top:-12%;background:#E0BDFF;animation:dr1 16s ease-in-out infinite alternate}
+.aur i:nth-child(2){width:480px;height:480px;right:-4%;top:0;background:#FFC9E6;animation:dr2 19s ease-in-out infinite alternate}
+.aur i:nth-child(3){width:440px;height:440px;left:36%;top:22%;background:#BFD8FF;animation:dr3 22s ease-in-out infinite alternate}
+@keyframes dr1{to{transform:translate(160px,90px) scale(1.15)}}
+@keyframes dr2{to{transform:translate(-140px,120px) scale(.9)}}
+@keyframes dr3{to{transform:translate(-120px,-60px) scale(1.2)}}
+.hero h1{font-weight:800;font-size:clamp(2.7rem,7.4vw,5.9rem);line-height:1;letter-spacing:-.045em;margin:0 auto 22px;max-width:12em;text-wrap:balance}
+.hero h1 .w{display:inline-block;opacity:0;transform:translateY(.6em);filter:blur(10px);animation:wr .9s var(--ease) forwards;animation-delay:calc(var(--d)*90ms + 150ms)}
+@keyframes wr{to{opacity:1;transform:none;filter:none}}
+.grad{background:linear-gradient(100deg,var(--acc),var(--acc2),var(--acc));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:wr .9s var(--ease) forwards,shim 5s linear infinite!important;animation-delay:calc(var(--d)*90ms + 150ms),0s}
+@keyframes shim{to{background-position:-200% 0}}
+.hero .lead{max-width:30em;margin:0 auto 30px;color:var(--muted);font-size:clamp(1.05rem,2vw,1.3rem);opacity:0;animation:wr .9s var(--ease) .75s forwards}
+.cta{display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;animation:wr .9s var(--ease) .95s forwards}
+.btn{display:inline-block;padding:15px 30px;border-radius:99px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;border:0;background:var(--ink);color:#fff;
+  box-shadow:0 1px 1px rgba(0,0,0,.2),0 8px 18px rgba(29,18,51,.28),inset 0 1px 0 rgba(255,255,255,.18);transition:box-shadow .25s,background .25s}
+.btn:hover{background:#2D1B52;box-shadow:0 1px 1px rgba(0,0,0,.2),0 14px 30px rgba(123,63,196,.38),inset 0 1px 0 rgba(255,255,255,.22)}
+.fine{font-size:.9rem;color:var(--muted)}
+
+/* monitor */
+.monwrap{perspective:1800px;margin:56px auto 0;max-width:1040px;padding:0 16px;position:relative}
+.mon{transform-origin:50% 100%;transform:rotateX(var(--a,20deg)) scale(var(--sc,.92));position:relative}
+.bezel{position:relative;padding:14px 14px 22px;border-radius:22px;
+  background:linear-gradient(160deg,#3A3A42 0%,#17171B 45%,#0C0C0F 100%);
+  box-shadow:0 0 0 1px #000,inset 0 1px 1px rgba(255,255,255,.28),inset 0 -2px 3px rgba(255,255,255,.05),0 30px 60px -10px rgba(30,10,60,.45),0 80px 120px -30px rgba(30,10,60,.35)}
+.bezel::after{content:"";position:absolute;left:50%;bottom:7px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#2a2a30;box-shadow:inset 0 1px 1px #000}
+.scrw{position:relative;width:100%;border-radius:8px;overflow:hidden;background:#000;box-shadow:inset 0 0 0 1px #000}
+.scr{position:absolute;left:0;top:0;width:960px;height:600px;transform-origin:0 0;overflow:hidden;font-size:16px;text-align:left}
+.glare{position:absolute;inset:14px 14px 22px;border-radius:8px;pointer-events:none;z-index:5;
+  background:linear-gradient(115deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 28%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 100%)}
+.neck{width:150px;height:74px;margin:-1px auto 0;background:linear-gradient(90deg,#8b8b94,#e9e9ee 35%,#c7c7cf 60%,#7a7a83);clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);position:relative;z-index:-1}
+.base{width:300px;height:12px;margin:-1px auto 0;border-radius:3px 3px 12px 12px/3px 3px 6px 6px;background:linear-gradient(180deg,#e9e9ee,#9a9aa3 60%,#6d6d75);box-shadow:0 1px 0 rgba(255,255,255,.5) inset}
+.floor{position:absolute;left:50%;bottom:-18px;width:70%;height:36px;margin-left:-35%;background:radial-gradient(50% 50% at 50% 50%,rgba(30,10,60,.35),transparent 70%);filter:blur(8px);z-index:-2}
+/* on-screen desktop */
+.wall{position:absolute;inset:-40px;background:
+  radial-gradient(40% 50% at 20% 20%,#FFB8E0 0%,transparent 60%),radial-gradient(45% 55% at 85% 25%,#9BB5FF 0%,transparent 62%),radial-gradient(50% 60% at 60% 95%,#8E5CFF 0%,transparent 65%),linear-gradient(135deg,#5A2FA0,#2B1A5E);
+  background-size:140% 140%;animation:wall 24s ease-in-out infinite alternate}
+@keyframes wall{to{background-position:100% 60%;transform:scale(1.08)}}
+.mbar{position:absolute;left:0;right:0;top:0;height:26px;background:rgba(255,255,255,.22);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:space-between;padding:0 14px;color:#fff;font-size:12.5px;font-weight:600;z-index:3;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.mbar span{display:flex;gap:16px;align-items:center}
+.mbar i{display:block;width:16px;height:10px;border:1.5px solid #fff;border-radius:3px;position:relative;opacity:.9}
+.mbar i::after{content:"";position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:60%;background:#fff;border-radius:1px}
+.dock{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:10px;padding:8px 12px;border-radius:20px;background:rgba(255,255,255,.24);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.3);box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:3}
+.dock b{width:46px;height:46px;border-radius:11px;display:block;box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 2px 4px rgba(0,0,0,.25);animation:dk 3.4s ease-in-out infinite;animation-delay:calc(var(--k)*.35s)}
+@keyframes dk{0%,100%{transform:none}50%{transform:translateY(-4px)}}
+.win{position:absolute;left:56px;top:56px;width:350px;border-radius:12px;background:rgba(250,248,255,.94);backdrop-filter:blur(20px);box-shadow:0 0 0 1px rgba(0,0,0,.12),0 24px 60px rgba(10,0,40,.45);z-index:2;color:var(--ink);overflow:hidden}
+.win .tb{height:34px;display:flex;align-items:center;gap:7px;padding:0 12px;background:linear-gradient(#F4F0FA,#EAE4F4);border-bottom:1px solid rgba(0,0,0,.08);font-size:12.5px;font-weight:700;position:relative}
+.win .tb i{width:12px;height:12px;border-radius:50%;display:block}
+.win .tb em{position:absolute;left:0;right:0;text-align:center;font-style:normal;pointer-events:none}
+.win .bd{padding:14px 16px 16px}
+.win h4{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.sw{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.sw span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 5px;border-radius:9px;border:2px solid transparent;font-size:10.5px;font-weight:600;color:var(--muted);transition:border-color .25s,background .25s,transform .25s}
+.sw span.on{border-color:var(--acc);background:#fff;color:var(--ink);transform:translateY(-2px);box-shadow:0 6px 14px rgba(123,63,196,.2)}
+.sw span u{width:26px;height:26px;border-radius:8px;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.rowx{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:600;margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
+.tg{width:32px;height:18px;border-radius:99px;background:var(--acc);position:relative}
+.tg::after{content:"";position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.tg.off{background:#D8D0E6}.tg.off::after{right:auto;left:2px}
+#deskW{position:absolute;left:560px;top:58px;z-index:2}
+.cur{position:absolute;left:0;top:0;z-index:6;width:26px;height:26px;transition:transform .85s cubic-bezier(.45,.05,.2,1);pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+.cur svg{display:block;transition:transform .15s}
+.cur.clk svg{transform:scale(.8)}
+.rip{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid #fff;z-index:5;pointer-events:none;animation:rip .6s ease-out forwards}
+@keyframes rip{from{transform:scale(.4);opacity:1}to{transform:scale(5);opacity:0}}
+.pop .lc{animation:wpop .55s var(--ease)}
+@keyframes wpop{0%{transform:scale(.92) rotate(-1.5deg)}60%{transform:scale(1.03)}100%{transform:none}}
+
+/* ---------- sections ---------- */
+.band{padding:110px 0;position:relative}
+.band.alt{background:#fff}
+.eyebrow{display:inline-block;font-weight:800;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin-bottom:12px}
+h2.sec{font-weight:800;letter-spacing:-.04em;font-size:clamp(2.2rem,5vw,3.8rem);margin:0 0 14px;line-height:1.02;text-wrap:balance}
+.sub{margin:0 0 44px;color:var(--muted);max-width:38em;font-size:1.15rem}
+.sc3{position:relative;background:#fff;border-radius:26px;border:1px solid var(--line);box-shadow:var(--sh1);overflow:hidden;transition:transform .25s var(--ease),box-shadow .3s;transform-style:preserve-3d}
+.sc3::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;border-radius:inherit;
+  background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.55),transparent 60%)}
+.sc3:hover::after{opacity:1}
+
+/* facts */
+.facts{background:#fff;border-block:1px solid var(--line)}
+.facts .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.fact{padding:34px 8px;text-align:center}
+.fact b{display:block;font-weight:800;font-size:clamp(2.4rem,5vw,3.6rem);line-height:1;letter-spacing:-.04em;background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.fact span{font-size:.95rem;color:var(--muted);font-weight:500}
+@media (max-width:640px){.facts .wrap{grid-template-columns:1fr 1fr}}
+
+/* looks gallery */
+.lookgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+@media (max-width:900px){.lookgrid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.lookgrid{grid-template-columns:1fr}}
+.lk .bgp{height:350px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.lk .bgp::before{content:"";position:absolute;inset:-30%;background:radial-gradient(40% 40% at 30% 30%,rgba(255,255,255,.5),transparent 70%);transition:transform 1.2s var(--ease)}
+.lk:hover .bgp::before{transform:translate(30%,30%)}
+.lk .holder{transition:transform .5s var(--ease);position:relative}
+.lk:hover .holder{transform:translateY(-8px) scale(1.05)}
+.lk .ft{display:flex;justify-content:space-between;align-items:center;padding:14px 18px}
+.lk .ft b{font-weight:800;font-size:1.02rem;letter-spacing:-.01em}
+.lk .ft button{font:inherit;font-weight:700;font-size:.85rem;color:var(--acc);background:#F0E8FA;border:0;border-radius:99px;padding:7px 14px;cursor:pointer;transition:background .2s,color .2s}
+.lk .ft button:hover{background:var(--acc);color:#fff}
+
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;grid-auto-flow:dense}
+@media (max-width:900px){.bento{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.bento{grid-template-columns:1fr}}
+.bt{display:flex;flex-direction:column;min-height:330px}
+.bt.tall{grid-row:span 2}
+.bt .pane{flex:1;display:flex;align-items:center;justify-content:center;padding:26px 16px;min-height:230px}
+.bt .tx{padding:0 24px 24px}
+.bt h3{margin:0 0 4px;font-weight:800;font-size:1.25rem;letter-spacing:-.02em}
+.bt p{margin:0;color:var(--muted);font-size:.98rem}
+
+/* fonts marquee */
+.fonts{background:#0E0A1A;color:#fff;padding:110px 0 100px;overflow:hidden;position:relative}
+.fonts .eyebrow{color:#F58FD0}
+.fonts .sub{color:#B7A9D2}
+.fonts::before{content:"";position:absolute;width:700px;height:700px;left:50%;top:-30%;margin-left:-350px;background:radial-gradient(closest-side,rgba(123,63,196,.5),transparent);filter:blur(30px)}
+.mq{overflow:hidden;margin-top:12px;-webkit-mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.track{display:flex;gap:18px;width:max-content;animation:mq 46s linear infinite;padding:9px 0}
+.mq.rev .track{animation-direction:reverse;animation-duration:58s}
+.mq:hover .track{animation-play-state:paused}
+@keyframes mq{to{transform:translateX(-50%)}}
+.chip{display:flex;align-items:center;gap:20px;padding:20px 30px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);white-space:nowrap}
+.chip .big{font-size:4rem;line-height:1}
+.chip .sm{font-size:1.15rem;color:#E4D8F7}
+.chip .nm{font-size:.74rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#9C8CBF;font-family:var(--body)}
+
+/* demo */
+.desk-head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.desk-head span{color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(320px,1fr);gap:26px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.winx{border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 30px 70px rgba(30,10,60,.22);overflow:hidden}
+.winx .tb{height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;background:linear-gradient(#F4F0FA,#EAE4F4);border-bottom:1px solid rgba(0,0,0,.08);font-size:13px;font-weight:700;position:relative}
+.winx .tb i{width:12px;height:12px;border-radius:50%;display:block}
+.winx .tb em{position:absolute;left:0;right:0;text-align:center;font-style:normal}
+.ctl{padding:16px 18px;max-height:700px;overflow-y:auto}
+.desk{position:relative;height:560px;border-radius:18px;overflow:hidden;touch-action:none;box-shadow:0 0 0 1px rgba(0,0,0,.1),0 30px 70px rgba(30,10,60,.3);
+  background:radial-gradient(40% 50% at 20% 20%,#FFB8E0 0%,transparent 60%),radial-gradient(45% 55% at 85% 25%,#9BB5FF 0%,transparent 62%),radial-gradient(50% 60% at 60% 95%,#8E5CFF 0%,transparent 65%),linear-gradient(135deg,#5A2FA0,#2B1A5E);background-size:140% 140%;animation:wall 24s ease-in-out infinite alternate}
+.bar{position:absolute;top:0;left:0;right:0;height:28px;background:rgba(255,255,255,.2);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;padding:0 16px;color:#fff;font-size:.8rem;font-weight:600;z-index:2}
+.desk .lc{position:absolute;left:30%;top:60px;cursor:grab;touch-action:none}
+.desk .lc.drag{cursor:grabbing;box-shadow:0 2px 4px rgba(20,5,50,.14),0 20px 40px rgba(20,5,50,.3),0 50px 80px rgba(20,5,50,.3)}
+.desk .hint{position:absolute;right:20px;bottom:16px;text-align:right;color:#fff;font-weight:700;font-size:1rem;opacity:.85}
+.reset-demo{margin-top:12px;font:inherit;font-weight:700;font-size:.85rem;background:none;border:0;border-bottom:2px solid var(--acc);padding:0 0 1px;cursor:pointer;color:var(--ink)}
+
+/* use cases */
+.cases{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+@media (max-width:900px){.cases{grid-template-columns:1fr}}
+.case .pane{height:340px;display:flex;align-items:center;justify-content:center}
+.case .tx{padding:6px 26px 26px}
+.case h3{margin:0 0 4px;font-weight:800;font-size:1.35rem;letter-spacing:-.02em}
+.case p{margin:0;color:var(--muted);font-size:.98rem}
+
+/* app points */
+.real{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+@media (max-width:900px){.real{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.real{grid-template-columns:1fr}}
+.rc{padding:26px}
+.rc i{display:flex;width:46px;height:46px;border-radius:14px;margin-bottom:18px;align-items:center;justify-content:center;box-shadow:inset 0 1px 1px rgba(255,255,255,.6),0 8px 16px -4px rgba(30,10,60,.3)}
+.rc svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rc h3{margin:0 0 6px;font-weight:800;font-size:1.12rem;letter-spacing:-.01em}
+.rc p{margin:0;color:var(--muted);font-size:.95rem}
+
+/* faq */
+.faq{max-width:none}
+.faq details{margin-bottom:14px;padding:0 32px;border-radius:20px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(30,10,60,.04);transition:box-shadow .3s}
+.faq details[open]{box-shadow:var(--sh1)}
+.faq summary{cursor:pointer;font-weight:700;font-size:1.15rem;padding:26px 0;list-style:none;display:flex;justify-content:space-between;gap:16px;align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";width:12px;height:12px;border-right:2.5px solid var(--acc);border-bottom:2.5px solid var(--acc);transform:rotate(45deg);transition:transform .3s var(--ease);margin-right:4px;flex:none}
+.faq details[open] summary::after{transform:rotate(225deg)}
+.faq p{margin:0 0 26px;color:var(--muted);max-width:60em;font-size:1.05rem;animation:wr .5s var(--ease)}
+
+/* download */
+.get{padding:110px 0 120px}
+.get .box{border-radius:34px;padding:clamp(28px,5vw,64px);color:#fff;position:relative;overflow:hidden;
+  background:radial-gradient(60% 80% at 90% 0%,rgba(226,75,168,.45),transparent 60%),radial-gradient(70% 90% at 0% 100%,rgba(123,63,196,.7),transparent 65%),#1D1233;
+  box-shadow:0 40px 80px -20px rgba(29,18,51,.6)}
+.get h2.sec{color:#fff}
+.get .lead{margin:0 0 32px;color:#D3C5EC;max-width:36em;font-size:1.12rem}
+.dl{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media (max-width:760px){.dl{grid-template-columns:1fr}}
+.card{display:flex;flex-direction:column;gap:4px;padding:22px;border-radius:20px;text-decoration:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);transition:transform .3s var(--ease),background .3s,box-shadow .3s}
+.card:hover{transform:translateY(-6px);background:rgba(255,255,255,.14);box-shadow:0 20px 40px rgba(0,0,0,.3)}
+.card.rec{background:#fff;color:var(--ink);box-shadow:0 20px 50px rgba(226,75,168,.35)}
+.card b{font-weight:800;font-size:1.5rem;letter-spacing:-.02em}
+.card span{font-size:.92rem;opacity:.8}
+.card em{font-style:normal;font-weight:700;font-size:.92rem;margin-top:10px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:38px 0 0;padding:0;list-style:none;counter-reset:s}
+@media (max-width:760px){.steps{grid-template-columns:1fr}}
+.steps li{counter-increment:s;padding-top:14px;border-top:1px solid rgba(255,255,255,.25);font-size:.98rem;color:#D3C5EC}
+.steps li::before{content:counter(s);display:block;font-weight:800;font-size:2rem;line-height:1.1;color:#fff}
+.steps b{color:#fff}
+.warn{margin:28px 0 0;font-size:.9rem;color:#BDAEDB;max-width:52em}
+.src{margin-top:22px;font-size:.92rem;color:#D3C5EC}
+.src summary{cursor:pointer;font-weight:700;color:#fff}
+.term{background:rgba(0,0,0,.4);color:#F3E6FF;border-radius:12px;padding:16px 18px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem;overflow-x:auto;margin-top:12px}
+.term div{white-space:pre;padding:1px 0}
+.foot{border-top:1px solid var(--line);padding:30px 0 48px;color:var(--muted);font-size:.95rem}
+.foot .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="prog" id="prog" aria-hidden="true"></div>
+
+<header class="nav" id="nav"><div class="wrap">
+  <a class="brand" href="#top"><svg viewBox="0 0 28 28" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EBD3FF"/><stop offset="1" stop-color="#C079FF"/></linearGradient></defs><rect x="1" y="1" width="26" height="26" rx="8" fill="url(#lg)"/><rect x="5" y="8" width="18" height="15" rx="4" fill="#FFF6FB"/><rect x="9" y="3.5" width="3" height="5" rx="1.5" fill="#fff"/><rect x="16" y="3.5" width="3" height="5" rx="1.5" fill="#fff"/><text x="14" y="20" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="10" fill="#2E1A52">13</text></svg>Little Calendar</a>
+  <nav><a href="#looks">Looks</a><a href="#customize">Try it</a><a href="#faq">FAQ</a><a class="pill" href="#download">Download</a></nav>
+</div></header>
+
+<main id="top">
+<section class="hero" id="hero">
+  <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="wrap">
+    <h1><span class="w" style="--d:0">Your</span> <span class="w" style="--d:1">day,</span> <span class="w" style="--d:2">right</span> <span class="w" style="--d:3">on</span> <span class="w" style="--d:4">your</span> <span class="w grad" style="--d:5">desktop.</span></h1>
+    <p class="lead">A tiny calendar widget for the date, the time and your to-dos. Make it look exactly how you like.</p>
+    <div class="cta">
+      <a class="btn" id="heroDl" href="#download">Download</a>
+      <span class="fine" id="heroFine">Free for Windows, macOS and Linux</span>
+    </div>
+  </div>
+
+  <div class="monwrap" id="monwrap">
+    <div class="mon" id="mon">
+      <div class="bezel">
+        <div class="scrw" id="scrw"><div class="scr" id="scr">
+          <div class="wall"></div><div class="vig"></div>
+          <div class="dicons" aria-hidden="true"><div class="dic"><i style="background:linear-gradient(#7FB7FF,#4A86F0)"></i>Projects</div><div class="dic"><i style="background:linear-gradient(#FFD78A,#F4A641)"></i>Photos</div><div class="dic doc"><i></i>Plan.pdf</div></div>
+          <div class="bgwin" aria-hidden="true"><div class="tb"><u></u><u></u><u></u><em>Study plan</em></div><div class="bd"><div class="sb"><s></s><s></s><s></s><s></s><s></s></div><div class="ct"><b></b><s style="width:92%"></s><s style="width:84%"></s><s style="width:96%"></s><s style="width:60%"></s><s style="width:88%"></s><s style="width:74%"></s><s style="width:90%"></s></div></div></div>
+          <div class="mbar"><span><b style="display:block;width:11px;height:11px;border-radius:50%;background:#fff;opacity:.9"></b><b>Little Calendar</b><b style="font-weight:500">File</b><b style="font-weight:500">Edit</b><b style="font-weight:500">View</b></span><span><svg width="17" height="13" viewBox="0 0 17 13" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.5a10 10 0 0 1 14 0M4 7.3a6.4 6.4 0 0 1 9 0"/><circle cx="8.5" cy="10.4" r="1.3" fill="#fff" stroke="none"/></svg><svg width="15" height="13" viewBox="0 0 15 13" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><circle cx="6" cy="6" r="4.2"/><path d="M9.3 9.3L13 12"/></svg><i></i><b id="mclock" style="font-weight:600"></b></span></div>
+          <div class="win" id="win">
+            <div class="tb"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><em>Settings</em></div>
+            <div class="bd"><h4>Looks</h4><div class="sw" id="sw"></div>
+              <div class="rowx"><span>Show the time</span><div class="tg"></div></div>
+              <div class="rowx"><span>Show my to-dos</span><div class="tg"></div></div>
+              <div class="rowx"><span>Keep on top</span><div class="tg off"></div></div>
+            </div>
+          </div>
+          <div id="deskW"></div>
+          <div class="dock" aria-hidden="true"><b style="--k:0;--r:50%;background:linear-gradient(135deg,#6EC6FF,#3A7BFF)"></b><b style="--k:1;--r:4px;background:linear-gradient(135deg,#FFD36E,#FF8F3A)"></b><b style="--k:2;--r:50% 50% 50% 4px;background:linear-gradient(135deg,#7CE0B0,#2AA86B)"></b><b style="--k:3;--r:50%;background:linear-gradient(135deg,#FF9AD0,#E24BA8)"></b><b style="--k:4;--r:8px;background:linear-gradient(135deg,#C79BFF,#7B3FC4)"></b><b style="--k:5;--r:3px;background:linear-gradient(135deg,#E8E8EE,#9A9AA6)"></b></div>
+          <div class="cur" id="cur"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M4 2l16 9.5-7 1.8-3.6 6.7z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+        </div></div>
+        <div class="glare"></div>
+      </div>
+      <div class="neck"></div><div class="base"></div><div class="floor"></div><div class="table"></div>
+    </div>
+  </div>
+</section>
+
+<section class="facts" aria-label="At a glance"><div class="wrap">
+  <div class="fact"><b data-n="9">9</b><span>ready-made looks</span></div>
+  <div class="fact"><b data-n="8">8</b><span>fonts to choose from</span></div>
+  <div class="fact"><b data-n="9">9</b><span>things it can show</span></div>
+  <div class="fact"><b>0</b><span>accounts, ads or tracking</span></div>
+</div></section>
+
+<section class="band" id="looks"><div class="wrap">
+  <span class="eyebrow">Looks</span>
+  <h2 class="sec">Nine looks. One click each.</h2>
+  <p class="sub">Every widget below is the real thing. Start from a look, then change anything you like.</p>
+  <div class="lookgrid" id="looksGrid"></div>
+</div></section>
+
+<section class="band alt" id="features"><div class="wrap">
+  <span class="eyebrow">What it shows</span>
+  <h2 class="sec">Show only what you need.</h2>
+  <p class="sub">Every part is a switch in the settings. Turn on one, or stack them all on a single panel.</p>
+  <div class="bento" id="tiles"></div>
+</div></section>
+
+<section class="fonts"><div class="wrap" style="position:relative;z-index:1">
+  <span class="eyebrow">Fonts</span>
+  <h2 class="sec">Eight fonts. Pick your mood.</h2>
+  <p class="sub">A softly pixelated font is the default. Use a different font for the big numbers and for the text.</p>
+</div>
+  <div class="mq" id="mq1"><div class="track" id="tr1"></div></div>
+  <div class="mq rev" id="mq2"><div class="track" id="tr2"></div></div>
+</section>
+
+<section class="band" id="customize"><div class="wrap">
+  <span class="eyebrow">Try it</span>
+  <div class="desk-head"><h2 class="sec" style="margin:0">Try the real settings.</h2><span>Pick a look, change anything, add a to-do, drag the widget.</span></div>
+  <div class="layout">
+    <div class="desk rv" id="desk">
+      <div class="dicons" aria-hidden="true" style="top:44px;right:16px"><div class="dic"><i style="background:linear-gradient(#7FB7FF,#4A86F0)"></i>Projects</div><div class="dic"><i style="background:linear-gradient(#FFD78A,#F4A641)"></i>Photos</div></div>
+      <div class="bar"><span>Desktop</span><span id="barDate"></span></div>
+      <div class="hint">Drag the widget anywhere.</div>
+      <div id="dw" tabindex="0" aria-label="Draggable widget. Use arrow keys to move."></div>
+    </div>
+    <div class="winx rv" style="--i:2"><div class="tb"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i><em>Little Calendar Settings</em></div><div class="ctl" id="ctl" aria-label="Widget settings"></div></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <span class="eyebrow">Use it</span>
+  <h2 class="sec">Made for your day.</h2>
+  <p class="sub">Three ways to set it up. Each one is just a few switches.</p>
+  <div class="cases" id="cases"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <span class="eyebrow">The app</span>
+  <h2 class="sec">Behaves like a real desktop app.</h2>
+  <p class="sub">It stays where you put it and out of your way.</p>
+  <div class="real">
+    <div class="rc sc3"><i style="background:linear-gradient(135deg,#B07CFF,#7B3FC4)"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></i><h3>Remembers its spot</h3><p>Drag it anywhere. It reopens in the same place, or snaps to any corner from settings.</p></div>
+    <div class="rc sc3"><i style="background:linear-gradient(135deg,#FF9AD0,#E24BA8)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg></i><h3>Always where you want</h3><p>Keep it on top of other windows, lock it in place, or show and hide it with Ctrl or Cmd + Shift + L.</p></div>
+    <div class="rc sc3"><i style="background:linear-gradient(135deg,#7CE0B0,#2AA86B)"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></i><h3>Starts with your computer</h3><p>Turn on one switch and it is there when you sign in. Quit any time from settings.</p></div>
+    <div class="rc sc3"><i style="background:linear-gradient(135deg,#FFC94D,#FF8F3A)"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i><h3>Stays private</h3><p>Your settings and to-dos are saved on your own computer. It needs no account and no internet.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="faq"><div class="wrap">
+  <span class="eyebrow">FAQ</span>
+  <h2 class="sec">Questions</h2>
+  <p class="sub faqsub">Quick answers about the app. Tap a question to open it.</p>
+  <div class="faq">
+    <details><summary>Is it free?</summary><p>Yes. Little Calendar is free and open source, and the code is on GitHub.</p></details>
+    <details><summary>Does it need an account or the internet?</summary><p>No. It runs entirely on your computer. Your settings and to-dos are saved locally and nothing is sent anywhere.</p></details>
+    <details><summary>Which computers does it run on?</summary><p>Windows 10 and 11 (64-bit), macOS on Apple silicon and Intel, and 64-bit Linux as an AppImage.</p></details>
+    <details><summary>Why does my computer warn me when I open it?</summary><p>The app isn't code-signed yet. On Windows choose More info, then Run anyway. On macOS, right-click the app and choose Open. You only need to do this once.</p></details>
+    <details><summary>How do I open the settings again?</summary><p>Click the three dots on the widget. If you hide the title, the dots turn into a small chip in the top corner of the widget.</p></details>
+    <details><summary>How do I quit it?</summary><p>Open the settings, go to the Window tab and choose Quit.</p></details>
+    <details><summary>Can I change the colors, fonts and size?</summary><p>Yes. Pick one of nine looks, then change the theme, light or dark mode, text and background colors, fonts, overall size, width, corner roundness, border and opacity.</p></details>
+  </div>
+</div></section>
+
+<section class="get" id="download"><div class="wrap"><div class="box">
+  <h2 class="sec">Put it on your desktop.</h2>
+  <p class="lead">Free. Pick your system, open the file, and a setup window with a live preview helps you make it yours.</p>
+  <div class="dl">
+    <a class="card" data-os="win" href="https://github.com/EshunBurge/ElectronCalendar/releases/latest/download/Little-Calendar-Windows-Setup.exe"><b>Windows</b><span>Windows 10 and 11, 64-bit</span><em>Download the installer (.exe)</em></a>
+    <a class="card" data-os="mac" href="https://github.com/EshunBurge/ElectronCalendar/releases/latest/download/Little-Calendar-macOS.dmg"><b>macOS</b><span>Apple silicon and Intel</span><em>Download the disk image (.dmg)</em></a>
+    <a class="card" data-os="linux" href="https://github.com/EshunBurge/ElectronCalendar/releases/latest/download/Little-Calendar-Linux.AppImage"><b>Linux</b><span>64-bit, any recent distribution</span><em>Download the AppImage</em></a>
+  </div>
+  <ol class="steps">
+    <li><b>Download and open it.</b> Run the installer, open the disk image, or make the AppImage executable and run it.</li>
+    <li><b>Make it yours.</b> The settings window opens with a live preview. Click the three dots on the widget any time to reopen it.</li>
+    <li><b>Add your to-dos.</b> Type in the widget and press Enter. Drag it where you want it.</li>
+  </ol>
+  <p class="warn">The app isn't code-signed yet, so your system may warn you the first time. On Windows choose More info, then Run anyway. On macOS, right-click the app and choose Open.</p>
+  <details class="src"><summary>Build it from source instead</summary>
+    <div class="term"><div>git clone https://github.com/EshunBurge/ElectronCalendar.git</div><div>cd ElectronCalendar</div><div>npm install</div><div>npm start</div></div>
+  </details>
+</div></div></section>
+</main>
+
+<footer class="foot"><div class="wrap"><span>Little Calendar, made by Eshun Burge.</span><nav><a href="#looks">Looks</a><a href="#customize">Try it</a><a href="#faq">FAQ</a><a href="https://github.com/EshunBurge/ElectronCalendar">GitHub</a></nav></div></footer>
+
+<script>
+/* Little Calendar: shared widget code. Used by the app and by the website demo. */
+(function (g) {
+  "use strict";
+  const LC = (g.LC = {});
+
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  LC.MONTHS = MONTHS;
+
+  // adj = size correction so every font looks about the same size.
+  LC.FONTS = {
+    jersey: { label: "Soft pixel", css: '"Jersey 15"', dw: 400, tw: 400, adj: 1.3 },
+    terminal: { label: "Retro terminal", css: '"VT323"', dw: 400, tw: 400, adj: 1.35 },
+    blocky: { label: "Blocky pixel", css: '"Silkscreen"', dw: 700, tw: 700, adj: 0.8 },
+    clean: { label: "Clean", css: '"Figtree"', dw: 800, tw: 700, adj: 1 },
+    rounded: { label: "Rounded", css: '"Fredoka"', dw: 700, tw: 600, adj: 1 },
+    mono: { label: "Mono", css: '"JetBrains Mono"', dw: 700, tw: 500, adj: 0.85 },
+    serif: { label: "Serif", css: '"Fraunces"', dw: 700, tw: 500, adj: 1 },
+    hand: { label: "Handwritten", css: '"Caveat"', dw: 700, tw: 500, adj: 1.25 }
+  };
+
+  LC.THEMES = {
+    lavender: { label: "Lavender", h: 277, special: true },
+    rose: { label: "Rose", h: 340 },
+    sky: { label: "Sky", h: 205 },
+    mint: { label: "Mint", h: 150 },
+    peach: { label: "Peach", h: 25 },
+    lemon: { label: "Lemon", h: 48 },
+    graphite: { label: "Graphite", h: 240, k: 0 }
+  };
+
+  LC.WIDTHS = { compact: 11.5, normal: 13.375, wide: 16.5 };
+
+  LC.ZONES = [
+    ["America/New_York", "New York"], ["America/Chicago", "Chicago"], ["America/Denver", "Denver"],
+    ["America/Los_Angeles", "Los Angeles"], ["America/Sao_Paulo", "Sao Paulo"], ["Europe/London", "London"],
+    ["Europe/Paris", "Paris"], ["Africa/Lagos", "Lagos"], ["Asia/Dubai", "Dubai"], ["Asia/Kolkata", "Mumbai"],
+    ["Asia/Shanghai", "Shanghai"], ["Asia/Tokyo", "Tokyo"], ["Australia/Sydney", "Sydney"], ["Pacific/Auckland", "Auckland"], ["UTC", "UTC"]
+  ];
+
+  LC.DEFAULTS = {
+    // look
+    theme: "lavender", accent: "#C079FF", mode: "light",
+    textColorOn: false, textColor: "#2E1A52", bgColorOn: false, bgColor: "#F3E6FF",
+    bgStyle: "gradient", card: true,
+    numberFont: "jersey", textFont: "clean",
+    scale: 100, width: "normal", numSize: 100, radius: 22, borderW: 2, opacity: 100,
+    // show
+    showTitle: true, name: "Little Calendar",
+    greeting: false, yourName: "",
+    showNote: false, note: "Be kind to yourself",
+    showDate: true, showWeekday: false, monthStyle: "long", showYear: false, dateOrder: "dayFirst",
+    showTime: true, hour24: false, showSeconds: false, showAmPm: true,
+    clock2: false, clock2Label: "Tokyo", clock2Zone: "Asia/Tokyo",
+    grid: false, weekStart: "sun",
+    countdown: false, countLabel: "Winter break", countDate: "",
+    showTodos: true, hideDone: false, todoMax: 6, todos: [],
+    // window (app only)
+    alwaysOnTop: false, openAtLogin: false, lock: false, hotkey: false
+  };
+
+  // ---------- looks: ready-made styles, one click each ----------
+  // A look only changes colors, fonts and shape. Size, what is shown and the window settings stay as they are.
+  const LOOK_BASE = {
+    theme: "lavender", accent: "#C079FF", mode: "light",
+    textColorOn: false, textColor: "#2E1A52", bgColorOn: false, bgColor: "#F3E6FF",
+    bgStyle: "gradient", card: true, numberFont: "jersey", textFont: "clean",
+    radius: 22, borderW: 2, opacity: 100
+  };
+  LC.LOOKS = {
+    classic: { label: "Lavender classic", swatch: ["#F3E6FF", "#C079FF"], patch: {} },
+    arcade: { label: "Arcade night", swatch: ["#2A0F2E", "#FF4FD8"], patch: { theme: "custom", accent: "#FF4FD8", mode: "dark", numberFont: "blocky", textFont: "mono", bgStyle: "grid", radius: 6, borderW: 4 } },
+    matcha: { label: "Matcha desk", swatch: ["#DDF7E8", "#43B581"], patch: { theme: "mint", numberFont: "rounded", textFont: "rounded", bgStyle: "dots", radius: 30 } },
+    paper: { label: "Paper and ink", swatch: ["#FAF3E3", "#3A2A1A"], patch: { theme: "graphite", numberFont: "serif", textFont: "serif", bgStyle: "solid", card: false, radius: 10, borderW: 1, bgColorOn: true, bgColor: "#FAF3E3", textColorOn: true, textColor: "#3A2A1A" } },
+    sunset: { label: "Sunset", swatch: ["#FFE3CF", "#FF9A5C"], patch: { theme: "peach", numberFont: "clean", textFont: "clean", radius: 32 } },
+    terminal: { label: "Green terminal", swatch: ["#07140E", "#33FF99"], patch: { theme: "custom", accent: "#33FF99", mode: "dark", numberFont: "terminal", textFont: "terminal", bgStyle: "solid", card: false, radius: 4, bgColorOn: true, bgColor: "#07140E", textColorOn: true, textColor: "#9CFFC9" } },
+    ocean: { label: "Ocean glass", swatch: ["#10283F", "#5CB8FF"], patch: { theme: "sky", mode: "dark", numberFont: "clean", textFont: "clean", opacity: 85, radius: 28 } },
+    sketch: { label: "Sketchbook", swatch: ["#FFF7C2", "#B8860B"], patch: { theme: "lemon", numberFont: "hand", textFont: "hand", bgStyle: "dots", radius: 18 } },
+    rose: { label: "Rose quartz", swatch: ["#FFE6EE", "#D6457A"], patch: { theme: "rose", numberFont: "serif", textFont: "clean", bgStyle: "gradient", radius: 40, borderW: 1 } }
+  };
+  LC.lookPatch = function (key) {
+    const l = LC.LOOKS[key];
+    return l ? Object.assign({}, LOOK_BASE, l.patch) : {};
+  };
+
+  // ---------- color ----------
+  const hsl = (h, s, l) => `hsl(${h},${Math.round(s)}%,${l}%)`;
+
+  function hexToHsl(hex) {
+    const n = parseInt(String(hex).replace("#", ""), 16) || 0;
+    const r = (n >> 16) / 255, gg = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    const max = Math.max(r, gg, b), min = Math.min(r, gg, b), d = max - min;
+    const l = (max + min) / 2;
+    let h = 0;
+    if (d) {
+      if (max === r) h = ((gg - b) / d) % 6;
+      else if (max === gg) h = (b - r) / d + 2;
+      else h = (r - gg) / d + 4;
+    }
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    return { h: Math.round((h * 60 + 360) % 360), s: s * 100, l: l * 100 };
+  }
+
+  LC.systemDark = function () {
+    return !!(g.matchMedia && g.matchMedia("(prefers-color-scheme: dark)").matches);
+  };
+
+  LC.themeVars = function (cfg, systemDark) {
+    const dark = cfg.mode === "dark" || (cfg.mode === "auto" && systemDark);
+    let h, k = 1, special = false;
+    if (cfg.theme === "custom") {
+      const p = hexToHsl(cfg.accent);
+      h = p.h;
+      k = Math.min(1, Math.max(0.3, p.s / 80));
+    } else {
+      const t = LC.THEMES[cfg.theme] || LC.THEMES.lavender;
+      h = t.h;
+      k = t.k === undefined ? 1 : t.k;
+      special = !!t.special;
+    }
+    const S = (n) => n * k;
+    let v;
+    if (!dark) {
+      v = special
+        ? { o1: "#F3E6FF", o2: "#E0BDFF", bd: "#C079FF", inn: "#FFF1F8", ib: "#E5B3EA", st: "#7B3FC4", ink: "#2E1A52" }
+        : { o1: hsl(h, S(100), 95), o2: hsl(h, S(100), 87), bd: hsl(h, S(100), 74), inn: hsl(h, S(100), 97),
+            ib: hsl(h, S(60), 82), st: hsl(h, S(55), 38), ink: hsl(h, S(50), 16) };
+      v.pill = "rgba(255,255,255,.78)";
+      v.field = "#FFFFFF";
+    } else {
+      v = { o1: hsl(h, S(35), 22), o2: hsl(h, S(35), 14), bd: hsl(h, S(55), 52), inn: hsl(h, S(30), 11),
+            ib: hsl(h, S(28), 30), st: hsl(h, S(85), 76), ink: hsl(h, S(25), 93) };
+      v.pill = "rgba(0,0,0,.35)";
+      v.field = hsl(h, S(25), 17);
+    }
+    if (cfg.textColorOn) v.ink = cfg.textColor;
+    if (cfg.bgColorOn) { v.o1 = cfg.bgColor; v.o2 = cfg.bgColor; }
+    return v;
+  };
+
+  LC.apply = function (root, cfg) {
+    const t = LC.themeVars(cfg, LC.systemDark());
+    const s = root.style;
+    s.setProperty("--o1", t.o1); s.setProperty("--o2", t.o2); s.setProperty("--bd", t.bd);
+    s.setProperty("--in", t.inn); s.setProperty("--ib", t.ib); s.setProperty("--st", t.st);
+    s.setProperty("--ink", t.ink); s.setProperty("--pill", t.pill); s.setProperty("--field", t.field);
+    const df = LC.FONTS[cfg.numberFont] || LC.FONTS.jersey;
+    const tf = LC.FONTS[cfg.textFont] || LC.FONTS.clean;
+    const fall = ',system-ui,"Segoe UI",Arial,sans-serif';
+    s.setProperty("--dfont", df.css + fall); s.setProperty("--dw", df.dw);
+    s.setProperty("--dadj", String(df.adj * cfg.numSize / 100));
+    s.setProperty("--tfont", tf.css + fall); s.setProperty("--tw", tf.tw);
+    s.setProperty("--tadj", String(tf.adj));
+    s.setProperty("--w", String(LC.WIDTHS[cfg.width] || 13.375));
+    s.setProperty("--rad", (cfg.radius / 16) + "em");
+    s.setProperty("--bw", cfg.borderW + "px");
+    s.fontSize = (16 * cfg.scale / 100) + "px";
+    s.opacity = String(cfg.opacity / 100);
+    ["gradient", "solid", "dots", "grid"].forEach((n) => root.classList.toggle("bg-" + n, cfg.bgStyle === n));
+    root.classList.toggle("nocard", !cfg.card);
+  };
+
+  // ---------- building the widget ----------
+  LC.mount = function (root, opts) {
+    opts = opts || {};
+    root.classList.add("lc");
+    root.innerHTML =
+      '<div class="lc-title"><span class="lc-titletext"></span></div>' +
+      '<div class="lc-body">' +
+      '<div class="lc-greet"></div>' +
+      '<div class="lc-date"><div class="lc-wd"></div><div class="lc-day"></div><div class="lc-mon"></div></div>' +
+      '<div class="lc-time"></div>' +
+      '<div class="lc-clock2"><span class="lc-c2l"></span><span class="lc-c2t"></span></div>' +
+      '<div class="lc-grid" role="grid" aria-label="This month"></div>' +
+      '<div class="lc-count"><b></b><span></span></div>' +
+      '<div class="lc-note"></div>' +
+      '<div class="lc-todo"><ul class="lc-todos"></ul>' +
+      '<form class="lc-add" autocomplete="off"><input type="text" maxlength="40" placeholder="+ Add a to-do" aria-label="Add a to-do"></form></div>' +
+      "</div>" +
+      // The settings button lives on the widget itself, so it stays reachable even when the title is hidden.
+      (opts.gear
+        ? '<button type="button" class="lc-gear" aria-label="Settings" title="Settings"><i></i><i></i><i></i></button>'
+        : '<span class="lc-gear dots"><i></i><i></i><i></i></span>');
+    const q = (c) => root.querySelector(c);
+    root._lc = {
+      opts, cfg: null,
+      el: {
+        title: q(".lc-title"), titleText: q(".lc-titletext"), greet: q(".lc-greet"), date: q(".lc-date"),
+        wd: q(".lc-wd"), day: q(".lc-day"), mon: q(".lc-mon"), time: q(".lc-time"), clock2: q(".lc-clock2"),
+        c2l: q(".lc-c2l"), c2t: q(".lc-c2t"), grid: q(".lc-grid"), count: q(".lc-count"), note: q(".lc-note"),
+        todo: q(".lc-todo"), todos: q(".lc-todos"), add: q(".lc-add"), input: q(".lc-add input"), gear: q(".lc-gear")
+      }
+    };
+    const st = root._lc;
+    if (opts.gear && opts.onGear) st.el.gear.addEventListener("click", opts.onGear);
+    st.el.add.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = st.el.input.value.trim();
+      const list = (st.cfg.todos || []).slice();
+      if (!v || list.length >= st.cfg.todoMax) return;
+      list.push({ t: v, d: false });
+      st.el.input.value = "";
+      commit(root, list);
+      if (!st.el.add.hidden) st.el.input.focus();
+    });
+  };
+
+  function commit(root, list) {
+    const st = root._lc;
+    st.cfg.todos = list;
+    if (st.opts.onTodos) st.opts.onTodos(list);
+    LC.render(root, st.cfg);
+  }
+
+  function startEdit(root, i, textEl) {
+    const st = root._lc;
+    const input = document.createElement("input");
+    input.type = "text"; input.className = "edit"; input.maxLength = 40;
+    input.value = st.cfg.todos[i].t;
+    input.setAttribute("aria-label", "Edit to-do");
+    textEl.replaceWith(input);
+    input.focus(); input.select();
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      const list = st.cfg.todos.map((x) => Object.assign({}, x));
+      const v = input.value.trim();
+      if (ok && v) list[i].t = v;
+      else if (ok && !v) list.splice(i, 1);
+      commit(root, list);
+    };
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") finish(true);
+      if (e.key === "Escape") finish(false);
+    });
+    input.addEventListener("blur", () => finish(true));
+  }
+
+  function renderTodos(root) {
+    const st = root._lc, cfg = st.cfg, ul = st.el.todos;
+    ul.textContent = "";
+    (cfg.todos || []).forEach((item, i) => {
+      if (cfg.hideDone && item.d) return;
+      const li = document.createElement("li");
+      const check = document.createElement("button");
+      check.type = "button";
+      check.className = "lc-check" + (item.d ? " done" : "");
+      check.setAttribute("role", "checkbox");
+      check.setAttribute("aria-checked", String(!!item.d));
+      check.setAttribute("aria-label", item.t);
+      check.addEventListener("click", () => {
+        const list = cfg.todos.map((x) => Object.assign({}, x));
+        list[i].d = !list[i].d;
+        commit(root, list);
+      });
+      const text = document.createElement("span");
+      text.className = "lc-txt" + (item.d ? " done" : "");
+      text.textContent = item.t;
+      text.title = "Double-click to edit";
+      text.addEventListener("dblclick", () => startEdit(root, i, text));
+      const del = document.createElement("button");
+      del.type = "button"; del.className = "lc-del"; del.textContent = "×";
+      del.setAttribute("aria-label", "Delete " + item.t);
+      del.addEventListener("click", () => {
+        const list = cfg.todos.map((x) => Object.assign({}, x));
+        list.splice(i, 1);
+        commit(root, list);
+      });
+      li.append(check, text, del);
+      ul.appendChild(li);
+    });
+    st.el.add.hidden = (cfg.todos || []).length >= cfg.todoMax;
+  }
+
+  function renderGrid(root, now) {
+    const st = root._lc, cfg = st.cfg, grid = st.el.grid;
+    const key = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate() + cfg.weekStart;
+    if (grid.dataset.key === key) return;
+    grid.dataset.key = key;
+    grid.textContent = "";
+    const mon = cfg.weekStart === "mon";
+    const heads = mon ? ["M", "T", "W", "T", "F", "S", "S"] : ["S", "M", "T", "W", "T", "F", "S"];
+    heads.forEach((h) => { const c = document.createElement("span"); c.className = "h"; c.textContent = h; grid.appendChild(c); });
+    const first = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
+    const lead = mon ? (first + 6) % 7 : first;
+    const total = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    for (let i = 0; i < lead; i++) grid.appendChild(document.createElement("span"));
+    for (let d = 1; d <= total; d++) {
+      const c = document.createElement("span");
+      c.className = "d" + (d === now.getDate() ? " today" : "");
+      c.textContent = d;
+      grid.appendChild(c);
+    }
+  }
+
+  function fmtTime(date, cfg, zone) {
+    const o = { hour: cfg.hour24 ? "2-digit" : "numeric", minute: "2-digit", hour12: !cfg.hour24 };
+    if (cfg.showSeconds) o.second = "2-digit";
+    if (zone) o.timeZone = zone;
+    let s;
+    try { s = new Intl.DateTimeFormat("en-US", o).format(date); } catch (e) { s = date.toLocaleTimeString(); }
+    if (!cfg.hour24 && !cfg.showAmPm) s = s.replace(/\s?[AP]M$/i, "");
+    return s;
+  }
+
+  function setText(el, v) { if (el.textContent !== v) el.textContent = v; }
+
+  // Updates the clock-driven parts. Cheap, so it runs every second.
+  LC.tick = function (root) {
+    const st = root._lc;
+    if (!st || !st.cfg) return;
+    const cfg = st.cfg, e = st.el, now = new Date();
+    setText(e.day, String(now.getDate()));
+    setText(e.wd, DAYS[now.getDay()]);
+    let m = MONTHS[now.getMonth()];
+    if (cfg.monthStyle === "short") m = m.slice(0, 3);
+    if (cfg.monthStyle === "upper") m = m.toUpperCase();
+    setText(e.mon, m + (cfg.showYear ? " " + now.getFullYear() : ""));
+    setText(e.time, fmtTime(now, cfg));
+    if (cfg.clock2) {
+      setText(e.c2l, cfg.clock2Label || "");
+      setText(e.c2t, fmtTime(now, cfg, cfg.clock2Zone));
+    }
+    if (cfg.greeting) {
+      const h = now.getHours();
+      const g1 = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+      setText(e.greet, g1 + (cfg.yourName ? ", " + cfg.yourName : ""));
+    }
+    if (cfg.grid) renderGrid(root, now);
+    if (cfg.countdown) {
+      const b = e.count.querySelector("b"), sp = e.count.querySelector("span");
+      const parts = String(cfg.countDate || "").split("-").map(Number);
+      if (parts.length === 3 && parts[0]) {
+        const target = new Date(parts[0], parts[1] - 1, parts[2]);
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const n = Math.round((target - today) / 864e5);
+        const label = cfg.countLabel || "the day";
+        if (n > 0) { setText(b, String(n)); setText(sp, (n === 1 ? "day until " : "days until ") + label); }
+        else if (n === 0) { setText(b, "★"); setText(sp, label + " is today!"); }
+        else { setText(b, String(-n)); setText(sp, (n === -1 ? "day since " : "days since ") + label); }
+        e.count.dataset.ok = "1";
+      } else {
+        e.count.dataset.ok = "";
+      }
+    }
+  };
+
+  LC.render = function (root, cfg) {
+    const st = root._lc;
+    st.cfg = cfg;
+    const e = st.el;
+    LC.apply(root, cfg);
+    e.title.hidden = !cfg.showTitle;
+    root.classList.toggle("notitle", !cfg.showTitle);
+    setText(e.titleText, cfg.name || "Little Calendar");
+    e.greet.hidden = !cfg.greeting;
+    e.date.hidden = !cfg.showDate;
+    e.wd.hidden = !cfg.showWeekday;
+    e.mon.style.order = cfg.dateOrder === "monthFirst" ? "-1" : "1";
+    e.time.hidden = !cfg.showTime;
+    e.clock2.hidden = !cfg.clock2;
+    e.grid.hidden = !cfg.grid;
+    e.count.hidden = !(cfg.countdown && cfg.countDate);
+    e.note.hidden = !(cfg.showNote && String(cfg.note || "").trim());
+    setText(e.note, cfg.note || "");
+    e.todo.hidden = !cfg.showTodos;
+    root.classList.toggle("locked", !!cfg.lock);
+    LC.tick(root);
+    e.count.hidden = !(cfg.countdown && e.count.dataset.ok === "1");
+    renderTodos(root);
+    // dashed divider only when something sits above the to-dos
+    const above = !e.greet.hidden || !e.date.hidden || !e.time.hidden || !e.clock2.hidden || !e.grid.hidden || !e.count.hidden || !e.note.hidden;
+    e.todo.classList.toggle("lead", above);
+  };
+
+  // Keeps the clock moving and follows the system light/dark setting.
+  LC.run = function (root, getCfg) {
+    setInterval(() => LC.tick(root), 1000);
+    if (g.matchMedia) {
+      const mq = g.matchMedia("(prefers-color-scheme: dark)");
+      const f = () => { if (getCfg().mode === "auto") LC.render(root, getCfg()); };
+      if (mq.addEventListener) mq.addEventListener("change", f);
+    }
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+/* Little Calendar: the settings list and the form that draws it.
+   Add a field here and it shows up in the app and on the website. */
+(function (g) {
+  "use strict";
+  const LC = g.LC;
+
+  const opt = (obj) => Object.keys(obj).map((k) => [k, obj[k].label]);
+  const on = (key) => (c) => !!c[key];
+
+  LC.SCHEMA = [
+    {
+      tab: "Look",
+      groups: [
+        {
+          title: "Looks",
+          fields: [
+            { type: "looks", label: "Start from a ready-made look, then adjust anything below." }
+          ]
+        },
+        {
+          title: "Colors",
+          fields: [
+            { type: "themes", key: "theme", label: "Theme" },
+            { type: "select", key: "mode", label: "Light or dark", options: [["light", "Light"], ["dark", "Dark"], ["auto", "Match my system"]] },
+            { type: "coloropt", key: "textColor", onKey: "textColorOn", label: "Custom text color" },
+            { type: "coloropt", key: "bgColor", onKey: "bgColorOn", label: "Custom background color" },
+            { type: "select", key: "bgStyle", label: "Background", options: [["gradient", "Gradient"], ["solid", "Solid"], ["dots", "Dots"], ["grid", "Grid"]] },
+            { type: "toggle", key: "card", label: "Show the inner card" }
+          ]
+        },
+        {
+          title: "Fonts",
+          fields: [
+            { type: "select", key: "numberFont", label: "Date, time and title font", options: opt(LC.FONTS), fontPreview: true },
+            { type: "select", key: "textFont", label: "Text font", options: opt(LC.FONTS), fontPreview: true }
+          ]
+        },
+        {
+          title: "Size and shape",
+          fields: [
+            { type: "range", key: "scale", label: "Overall size", min: 70, max: 170, step: 5, unit: "%" },
+            { type: "range", key: "numSize", label: "Date and time size", min: 70, max: 140, step: 5, unit: "%" },
+            { type: "select", key: "width", label: "Width", options: [["compact", "Compact"], ["normal", "Normal"], ["wide", "Wide"]] },
+            { type: "range", key: "radius", label: "Corner roundness", min: 0, max: 36, step: 1, unit: "" },
+            { type: "range", key: "borderW", label: "Border thickness", min: 0, max: 6, step: 1, unit: " px" },
+            { type: "range", key: "opacity", label: "Opacity", min: 40, max: 100, step: 5, unit: "%" }
+          ]
+        }
+      ]
+    },
+    {
+      tab: "Show",
+      groups: [
+        {
+          title: "Title",
+          fields: [
+            { type: "toggle", key: "showTitle", label: "Show the title" },
+            { type: "text", key: "name", label: "Title text", max: 20, when: on("showTitle") }
+          ]
+        },
+        {
+          title: "Greeting",
+          fields: [
+            { type: "toggle", key: "greeting", label: "Show a greeting" },
+            { type: "text", key: "yourName", label: "Your name", max: 16, placeholder: "Optional", when: on("greeting") }
+          ]
+        },
+        {
+          title: "Note",
+          fields: [
+            { type: "toggle", key: "showNote", label: "Show a note" },
+            { type: "text", key: "note", label: "Your note", max: 40, placeholder: "A reminder, a motto, anything", when: on("showNote") }
+          ]
+        },
+        {
+          title: "Date",
+          fields: [
+            { type: "toggle", key: "showDate", label: "Show the date" },
+            { type: "toggle", key: "showWeekday", label: "Show the weekday", when: on("showDate") },
+            { type: "select", key: "monthStyle", label: "Month", options: [["long", "December"], ["short", "Dec"], ["upper", "DECEMBER"]], when: on("showDate") },
+            { type: "toggle", key: "showYear", label: "Show the year", when: on("showDate") },
+            { type: "select", key: "dateOrder", label: "Order", options: [["dayFirst", "Day, then month"], ["monthFirst", "Month, then day"]], when: on("showDate") }
+          ]
+        },
+        {
+          title: "Time",
+          fields: [
+            { type: "toggle", key: "showTime", label: "Show the time" },
+            { type: "toggle", key: "hour24", label: "24-hour clock", when: on("showTime") },
+            { type: "toggle", key: "showAmPm", label: "Show AM or PM", when: (c) => c.showTime && !c.hour24 },
+            { type: "toggle", key: "showSeconds", label: "Show seconds", when: on("showTime") }
+          ]
+        },
+        {
+          title: "Second clock",
+          fields: [
+            { type: "toggle", key: "clock2", label: "Show a second time zone" },
+            { type: "select", key: "clock2Zone", label: "Time zone", options: LC.ZONES, when: on("clock2"), syncLabel: "clock2Label" },
+            { type: "text", key: "clock2Label", label: "Label", max: 12, when: on("clock2") }
+          ]
+        },
+        {
+          title: "Month calendar",
+          fields: [
+            { type: "toggle", key: "grid", label: "Show this month" },
+            { type: "select", key: "weekStart", label: "Week starts on", options: [["sun", "Sunday"], ["mon", "Monday"]], when: on("grid") }
+          ]
+        },
+        {
+          title: "Countdown",
+          fields: [
+            { type: "toggle", key: "countdown", label: "Count down to a day" },
+            { type: "text", key: "countLabel", label: "What is it?", max: 18, when: on("countdown") },
+            { type: "date", key: "countDate", label: "Date", when: on("countdown") }
+          ]
+        },
+        {
+          title: "To-dos",
+          fields: [
+            { type: "toggle", key: "showTodos", label: "Show the to-do list" },
+            { type: "select", key: "todoMax", label: "Most items", options: [[3, "3"], [4, "4"], [5, "5"], [6, "6"], [8, "8"], [10, "10"]], number: true, when: on("showTodos") },
+            { type: "toggle", key: "hideDone", label: "Hide checked items", when: on("showTodos") },
+            { type: "note", text: "Add, check off, edit (double-click) and delete to-dos right on the widget.", when: on("showTodos") }
+          ]
+        }
+      ]
+    },
+    {
+      tab: "Window",
+      desktop: true,
+      groups: [
+        {
+          title: "Behavior",
+          fields: [
+            { type: "toggle", key: "alwaysOnTop", label: "Keep on top of other windows" },
+            { type: "toggle", key: "openAtLogin", label: "Start when I sign in" },
+            { type: "toggle", key: "lock", label: "Lock position (can't be dragged)" },
+            { type: "toggle", key: "hotkey", label: "Show or hide with Ctrl or Cmd + Shift + L" }
+          ]
+        },
+        {
+          title: "Position",
+          fields: [
+            { type: "buttons", label: "Move to a corner", buttons: [["tl", "Top left"], ["tr", "Top right"], ["bl", "Bottom left"], ["br", "Bottom right"]] }
+          ]
+        },
+        {
+          title: "App",
+          fields: [
+            { type: "buttons", label: "", buttons: [["reset", "Reset all settings", "confirm"], ["quit", "Quit Little Calendar", "danger"]] }
+          ]
+        }
+      ]
+    }
+  ];
+
+  // Builds the form into `container`. store = { get(), set(patch), reset() }.
+  // hooks = { onChange(), action(name) }. opts.desktop shows the Window tab.
+  LC.buildSettings = function (container, store, hooks, opts) {
+    opts = opts || {};
+    container.classList.add("lcs");
+    container.textContent = "";
+    const tabs = document.createElement("div");
+    tabs.className = "lcs-tabs";
+    tabs.setAttribute("role", "tablist");
+    const panes = [];
+    const rows = [];
+    let uid = 0;
+
+    const el = (tag, cls, text) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    };
+    const change = (patch) => {
+      store.set(patch);
+      if (hooks.onChange) hooks.onChange();
+      refresh();
+    };
+
+    function field(f) {
+      const row = el("div", "lcs-row " + f.type);
+      const id = "lcs-" + ++uid;
+      const cfg = store.get();
+      if (f.type === "toggle") {
+        const lab = el("label", "lcs-toggle");
+        const inp = el("input"); inp.type = "checkbox"; inp.id = id; inp.checked = !!cfg[f.key];
+        inp.addEventListener("change", () => change({ [f.key]: inp.checked }));
+        const sw = el("span", "lcs-sw");
+        lab.append(inp, sw, el("span", "lcs-lbl", f.label));
+        row.appendChild(lab);
+        row.sync = () => { inp.checked = !!store.get()[f.key]; };
+      } else if (f.type === "select") {
+        const lab = el("label", "lcs-lbl", f.label); lab.htmlFor = id;
+        const sel = el("select"); sel.id = id;
+        f.options.forEach(([v, t]) => {
+          const o = el("option", "", t); o.value = String(v);
+          if (f.fontPreview) o.style.fontFamily = LC.FONTS[v].css + ",system-ui,sans-serif";
+          sel.appendChild(o);
+        });
+        sel.value = String(cfg[f.key]);
+        sel.addEventListener("change", () => {
+          const v = f.number ? Number(sel.value) : sel.value;
+          const patch = { [f.key]: v };
+          if (f.syncLabel) {
+            const z = LC.ZONES.find((x) => x[0] === v);
+            if (z) patch[f.syncLabel] = z[1];
+          }
+          change(patch);
+          if (f.syncLabel) rows.forEach((r) => r.sync && r.sync());
+        });
+        row.append(lab, sel);
+        row.sync = () => { sel.value = String(store.get()[f.key]); };
+      } else if (f.type === "range") {
+        const lab = el("label", "lcs-lbl"); lab.htmlFor = id;
+        const val = el("span", "lcs-val");
+        lab.append(document.createTextNode(f.label), val);
+        const r = el("input"); r.type = "range"; r.id = id;
+        r.min = f.min; r.max = f.max; r.step = f.step; r.value = cfg[f.key];
+        const show = () => { val.textContent = r.value + (f.unit || ""); };
+        show();
+        r.addEventListener("input", () => { show(); change({ [f.key]: Number(r.value) }); });
+        row.append(lab, r);
+        row.sync = () => { r.value = store.get()[f.key]; show(); };
+      } else if (f.type === "text" || f.type === "date") {
+        const lab = el("label", "lcs-lbl", f.label); lab.htmlFor = id;
+        const inp = el("input"); inp.type = f.type; inp.id = id; inp.value = cfg[f.key] || "";
+        if (f.max) inp.maxLength = f.max;
+        if (f.placeholder) inp.placeholder = f.placeholder;
+        inp.addEventListener("input", () => change({ [f.key]: inp.value.trim() }));
+        row.append(lab, inp);
+        row.sync = () => { if (document.activeElement !== inp) inp.value = store.get()[f.key] || ""; };
+      } else if (f.type === "themes") {
+        const lab = el("span", "lcs-lbl", f.label);
+        const sw = el("div", "lcs-swatches");
+        Object.keys(LC.THEMES).forEach((k) => {
+          const b = el("button", "lcs-swatch"); b.type = "button"; b.dataset.k = k;
+          b.title = LC.THEMES[k].label; b.setAttribute("aria-label", LC.THEMES[k].label);
+          const t = LC.themeVars({ theme: k, mode: "light" }, false);
+          b.style.background = "linear-gradient(135deg," + t.o1 + "," + t.o2 + ")";
+          b.style.borderColor = t.bd;
+          b.addEventListener("click", () => change({ theme: k }));
+          sw.appendChild(b);
+        });
+        const cl = el("label", "lcs-custom");
+        const ci = el("input"); ci.type = "color"; ci.value = cfg.accent; ci.setAttribute("aria-label", "Custom accent color");
+        ci.addEventListener("input", () => change({ theme: "custom", accent: ci.value }));
+        cl.append(ci, document.createTextNode(" Custom"));
+        sw.appendChild(cl);
+        row.append(lab, sw);
+        row.sync = () => {
+          const c = store.get();
+          sw.querySelectorAll(".lcs-swatch").forEach((b) => b.setAttribute("aria-pressed", String(c.theme === b.dataset.k)));
+          cl.classList.toggle("on", c.theme === "custom");
+          ci.value = c.accent;
+        };
+      } else if (f.type === "coloropt") {
+        const lab = el("label", "lcs-toggle");
+        const chk = el("input"); chk.type = "checkbox"; chk.checked = !!cfg[f.onKey];
+        const sw = el("span", "lcs-sw");
+        lab.append(chk, sw, el("span", "lcs-lbl", f.label));
+        const ci = el("input", "lcs-color"); ci.type = "color"; ci.value = cfg[f.key];
+        ci.setAttribute("aria-label", f.label);
+        chk.addEventListener("change", () => change({ [f.onKey]: chk.checked }));
+        ci.addEventListener("input", () => change({ [f.key]: ci.value, [f.onKey]: true }));
+        row.append(lab, ci);
+        row.sync = () => { const c = store.get(); chk.checked = !!c[f.onKey]; ci.value = c[f.key]; };
+      } else if (f.type === "buttons") {
+        if (f.label) row.appendChild(el("span", "lcs-lbl", f.label));
+        const wrap = el("div", "lcs-btns");
+        f.buttons.forEach(([act, text, kind]) => {
+          const b = el("button", "lcs-btn " + (kind || ""), text); b.type = "button";
+          let armed = false, timer = null;
+          b.addEventListener("click", () => {
+            if (kind === "confirm" && !armed) {
+              armed = true; b.textContent = "Click again to confirm";
+              timer = setTimeout(() => { armed = false; b.textContent = text; }, 3000);
+              return;
+            }
+            clearTimeout(timer); armed = false; b.textContent = text;
+            if (act === "reset") { store.reset(); if (hooks.onChange) hooks.onChange(); rows.forEach((r) => r.sync && r.sync()); refresh(); }
+            else if (hooks.action) hooks.action(act);
+          });
+          wrap.appendChild(b);
+        });
+        row.appendChild(wrap);
+      } else if (f.type === "looks") {
+        row.appendChild(el("p", "lcs-note", f.label));
+        const grid = el("div", "lcs-looks");
+        Object.keys(LC.LOOKS).forEach((k) => {
+          const L = LC.LOOKS[k];
+          const b = el("button", "lcs-look"); b.type = "button";
+          const chip = el("span", "lcs-chip");
+          chip.style.background = "linear-gradient(135deg," + L.swatch[0] + " 55%," + L.swatch[1] + " 56%)";
+          b.append(chip, el("span", "lcs-looklbl", L.label));
+          b.addEventListener("click", () => {
+            change(LC.lookPatch(k));
+            rows.forEach((r) => r.sync && r.sync());
+          });
+          grid.appendChild(b);
+        });
+        row.appendChild(grid);
+      } else if (f.type === "note") {
+        row.appendChild(el("p", "lcs-note", f.text));
+      }
+      rows.push(Object.assign(row, { when: f.when, sync: row.sync }));
+      return row;
+    }
+
+    LC.SCHEMA.forEach((t, i) => {
+      if (t.desktop && !opts.desktop) return;
+      const tab = el("button", "lcs-tab", t.tab);
+      tab.type = "button"; tab.setAttribute("role", "tab");
+      const pane = el("div", "lcs-pane");
+      pane.setAttribute("role", "tabpanel");
+      t.groups.forEach((gr) => {
+        const sec = el("section", "lcs-group");
+        sec.appendChild(el("h3", "", gr.title));
+        gr.fields.forEach((f) => sec.appendChild(field(f)));
+        pane.appendChild(sec);
+      });
+      tab.addEventListener("click", () => select(panes.length ? panes.findIndex((p) => p.tab === tab) : 0));
+      panes.push({ tab, pane });
+      tabs.appendChild(tab);
+    });
+
+    function select(i) {
+      panes.forEach((p, n) => {
+        p.pane.hidden = n !== i;
+        p.tab.setAttribute("aria-selected", String(n === i));
+      });
+    }
+
+    function refresh() {
+      const c = store.get();
+      rows.forEach((r) => {
+        if (r.sync) r.sync();
+        r.hidden = r.when ? !r.when(c) : false;
+      });
+    }
+
+    container.appendChild(tabs);
+    panes.forEach((p) => container.appendChild(p.pane));
+    select(0);
+    refresh();
+    return { refresh, select };
+  };
+})(window);
+
+</script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var fine=window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  /* download button matches the visitor's system */
+  var ua=(navigator.userAgent||"")+" "+(navigator.platform||"");
+  var os=/Android|iPhone|iPad|iPod/i.test(ua)?"mobile":/Win/i.test(ua)?"win":/Mac/i.test(ua)?"mac":/Linux|X11|CrOS/i.test(ua)?"linux":"";
+  var NAMES={win:"Windows",mac:"macOS",linux:"Linux"};
+  if(NAMES[os]){
+    var card=document.querySelector('.card[data-os="'+os+'"]');
+    $("heroDl").textContent="Download for "+NAMES[os];$("heroDl").href=card.href;
+    card.classList.add("rec");card.querySelector("em").textContent="Recommended for your computer";
+  }else if(os==="mobile"){$("heroFine").textContent="A desktop app. Open this page on a computer.";}
+  var bd=$("barDate");if(bd)bd.textContent=new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+
+  /* every widget here is built by the app's own code */
+  function nextDay(m,d){var n=new Date(),y=n.getFullYear(),t=new Date(y,m-1,d);if(t<n)t=new Date(y+1,m-1,d);
+    return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}
+  var COUNT=nextDay(6,1);
+  var TODOS=[{t:"Finish science essay",d:false},{t:"Buy milk",d:true},{t:"Call mom",d:false}];
+  function mk(el,patch,look){
+    var c=Object.assign({},LC.DEFAULTS,{todos:JSON.parse(JSON.stringify(TODOS)),countDate:COUNT},look?LC.lookPatch(look):{},patch||{});
+    LC.mount(el,{onTodos:function(l){c.todos=l}});
+    LC.render(el,c);LC.run(el,function(){return c});
+    return c;
+  }
+  var LOOK_NAMES=Object.keys(LC.LOOKS);
+  var WALL={classic:"linear-gradient(135deg,#EBD8FF,#FFD6EC)",arcade:"linear-gradient(135deg,#3A1458,#8F2D9B)",matcha:"linear-gradient(135deg,#D3F4E2,#8DD4B1)",paper:"linear-gradient(135deg,#EFE5D2,#D7C5A8)",sunset:"linear-gradient(135deg,#FFD9BA,#FF9C8C)",terminal:"linear-gradient(135deg,#031009,#0E3D25)",ocean:"linear-gradient(135deg,#1E3A52,#5388AE)",sketch:"linear-gradient(135deg,#FFF4B8,#FFD66E)",rose:"linear-gradient(135deg,#FFE1EA,#F4A9C4)"};
+
+
+  /* layered dune wallpaper for both desktops */
+  var WSVG='<svg class="wallsvg" viewBox="0 0 960 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="w1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8AD8" stop-opacity=".75"/><stop offset="1" stop-color="#7B3FC4" stop-opacity=".8"/></linearGradient><linearGradient id="w2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7B3FC4" stop-opacity=".85"/><stop offset="1" stop-color="#4C7BFF" stop-opacity=".8"/></linearGradient><linearGradient id="w3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B1A5E" stop-opacity=".9"/><stop offset="1" stop-color="#170B3B"/></linearGradient></defs><path d="M0 400C160 320 330 450 540 380S830 310 960 372V600H0Z" fill="url(#w1)"/><path d="M0 400C160 320 330 450 540 380S830 310 960 372" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2"/><path d="M0 468C200 408 390 530 610 458S870 430 960 470V600H0Z" fill="url(#w2)"/><path d="M0 468C200 408 390 530 610 458S870 430 960 470" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="2"/><path d="M0 538C240 498 430 592 700 528S900 520 960 538V600H0Z" fill="url(#w3)"/></svg>';
+  document.querySelectorAll(".wall").forEach(function(w){w.insertAdjacentHTML("afterbegin",WSVG)});
+  (function(){var d=$("desk");var v=document.createElement("div");v.className="wall";v.style.cssText="animation:none;background:none;inset:0";v.innerHTML=WSVG.replace(/id="w(\d)"/g,'id="d$1"').replace(/url\(#w(\d)\)/g,"url(#d$1)");d.insertBefore(v,d.firstChild)})();
+
+  /* ---------- hero: monitor, scale to fit, cursor demo ---------- */
+  var scr=$("scr"),scrw=$("scrw"),mon=$("mon"),monwrap=$("monwrap");
+  var sc=1;
+  function fit(){sc=scrw.clientWidth/960;scr.style.transform="scale("+sc+")";scrw.style.height=(600*sc)+"px"}
+  fit();window.addEventListener("resize",fit);
+  var HB={scale:100,showWeekday:true};
+  var hc=mk($("deskW"),HB,LOOK_NAMES[0]);
+  var sw=$("sw"),swEls=[];
+  LOOK_NAMES.forEach(function(k){
+    var s=document.createElement("span"),u=document.createElement("u");u.style.background=WALL[k];
+    s.appendChild(u);s.appendChild(document.createTextNode(LC.LOOKS[k].label.split(" ")[0]));sw.appendChild(s);swEls.push(s);
+  });
+  function setHero(i){
+    Object.assign(hc,LC.lookPatch(LOOK_NAMES[i]),HB);LC.render($("deskW"),hc);
+    swEls.forEach(function(e,j){e.classList.toggle("on",j===i)});
+    var d=$("deskW");d.classList.remove("pop");void d.offsetWidth;if(!reduce)d.classList.add("pop");
+  }
+  setHero(0);
+  function tickClock(){$("mclock").textContent=new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}
+  tickClock();setInterval(tickClock,15000);
+  var cur=$("cur"),running=false,vis=true,idx=0;
+  function curTo(el,dx,dy){
+    var r=el.getBoundingClientRect(),s=scr.getBoundingClientRect();
+    var x=(r.left-s.left+r.width*.5)/sc+(dx||0),y=(r.top-s.top+r.height*.5)/sc+(dy||0);
+    cur.style.transform="translate("+x.toFixed(0)+"px,"+y.toFixed(0)+"px)";return [x,y];
+  }
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+  function click(x,y){
+    cur.classList.add("clk");var rp=document.createElement("i");rp.className="rip";rp.style.left=(x+4)+"px";rp.style.top=(y+3)+"px";scr.appendChild(rp);
+    setTimeout(function(){cur.classList.remove("clk")},160);setTimeout(function(){rp.remove()},650);
+  }
+  cur.style.transform="translate(700px,420px)";
+  async function demo(){
+    if(running)return;running=true;
+    while(vis&&!reduce){
+      idx=(idx+1)%LOOK_NAMES.length;
+      var p=curTo(swEls[idx],-2,-4);await wait(950);
+      if(!vis)break;
+      click(p[0]+4,p[1]+4);setHero(idx);await wait(1400);
+      if(idx===4&&vis){
+        var dw=$("deskW"),t=dw.querySelector(".lc-title")||dw,q=curTo(t,0,0);await wait(950);
+        cur.classList.add("clk");await wait(180);
+        dw.style.transition=cur.style.transition="transform 1s cubic-bezier(.45,.05,.2,1)";
+        dw.style.transform="translate(-70px,26px)";cur.style.transform="translate("+(q[0]-70)+"px,"+(q[1]+26)+"px)";await wait(1250);
+        cur.classList.remove("clk");await wait(500);
+        dw.style.transform="";await wait(1000);dw.style.transition="";
+      }
+    }
+    running=false;
+  }
+  if("IntersectionObserver" in window){
+    new IntersectionObserver(function(es){vis=es[0].isIntersecting;if(vis)demo()},{threshold:.25}).observe(monwrap);
+  }else demo();
+
+  /* scroll tilt: the monitor flattens as you scroll */
+  function tilt(){
+    var r=monwrap.getBoundingClientRect(),vh=innerHeight;
+    var p=Math.max(0,Math.min(1,(vh-r.top)/(vh*0.95)));p=1-Math.pow(1-p,2);
+    if(reduce)p=1;
+    mon.style.setProperty("--a",((1-p)*22).toFixed(2)+"deg");mon.style.setProperty("--sc",(0.9+.1*p).toFixed(3));mon.style.transform=p>0.995?"none":"";
+  }
+
+  /* ---------- looks gallery ---------- */
+  var lg=$("looksGrid");
+  LOOK_NAMES.forEach(function(k){
+    var cell=document.createElement("div");cell.className="lk sc3";
+    var bg=document.createElement("div");bg.className="bgp";bg.style.background=WALL[k];
+    var holder=document.createElement("div");holder.className="holder";var w=document.createElement("div");holder.appendChild(w);bg.appendChild(holder);
+    var ft=document.createElement("div");ft.className="ft";
+    var nm=document.createElement("b");nm.textContent=LC.LOOKS[k].label;
+    var bt=document.createElement("button");bt.type="button";bt.textContent="Try it";
+    bt.addEventListener("click",function(){store.set(LC.lookPatch(k));draw();form.refresh();$("customize").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})});
+    ft.appendChild(nm);ft.appendChild(bt);cell.appendChild(bg);cell.appendChild(ft);lg.appendChild(cell);
+    mk(w,{scale:78,showTodos:true,showTitle:false,showWeekday:false,showTime:true,todos:[{t:"Buy milk",d:true},{t:"Call mom",d:false}]},k);
+  });
+
+  /* ---------- bento ---------- */
+  var ONLY={showTitle:false,showDate:false,showTime:false,showTodos:false,showNote:false,scale:92,width:"normal"};
+  var todoCfg=null;
+  var TB=[
+    ["The date","Day, month and year, with the weekday if you want it.",{showDate:true,showWeekday:true},"linear-gradient(135deg,#F0E4FF,#FFE1F0)",false],
+    ["The time","12 or 24 hour, with or without AM, PM and seconds.",{showTime:true,showSeconds:true,numSize:130},"linear-gradient(135deg,#DDEBFF,#E8DEFF)",false],
+    ["This month","A small calendar with today highlighted. Weeks start on Sunday or Monday.",{grid:true},"linear-gradient(160deg,#D9F5E6,#CFE6FF)",false],
+    ["A second time zone","Keep a friend, a team or home in view with a labeled clock.",{showTime:true,clock2:true,clock2Label:"Tokyo",clock2Zone:"Asia/Tokyo"},"linear-gradient(135deg,#FFE9D2,#FFD3DD)",false],
+    ["A countdown","Days until your next big day, with a name you choose.",{countdown:true,countLabel:"Summer break"},"linear-gradient(135deg,#FFF3C4,#FFE0B5)",false],
+    ["Your to-dos","Add, check off, edit and delete right on the widget.",{showTodos:true},"linear-gradient(160deg,#EBDDFF,#D5E4FF)",false],
+    ["Your own name","Rename the title to anything, like Lena's desk or Study hall.",{showTitle:true,name:"Lena's desk",showDate:true,showTime:false},"linear-gradient(135deg,#FFE1F0,#F0E4FF)",false],
+    ["A greeting","A friendly hello that changes through the day, with your name.",{greeting:true,yourName:"Alex",showTime:true},"linear-gradient(135deg,#D3EEFF,#DDF7E8)",false],
+    ["A note","One line of your own, like a reminder or a motto.",{showNote:true,note:"Drink more water",showDate:true,showTime:false},"linear-gradient(135deg,#FFF0C9,#FFE0D2)",false]
+  ];
+  TB.forEach(function(t){
+    var tile=document.createElement("div");tile.className="bt sc3"+(t[4]?" tall":"");
+    var pane=document.createElement("div");pane.className="pane";pane.style.background=t[3];var w=document.createElement("div");pane.appendChild(w);
+    var tx=document.createElement("div");tx.className="tx";tx.innerHTML="<h3></h3><p></p>";tx.children[0].textContent=t[0];tx.children[1].textContent=t[1];
+    tile.appendChild(pane);tile.appendChild(tx);$("tiles").appendChild(tile);
+    var c=mk(w,Object.assign({},ONLY,t[2],t[4]?{scale:100}:{}),"classic");
+    if(t[0]==="Your to-dos"){todoCfg={c:c,w:w}}
+  });
+  /* the to-do tile ticks itself */
+  if(todoCfg&&!reduce){
+    var ti=0,tvis=false;
+    new IntersectionObserver(function(es){tvis=es[0].isIntersecting}).observe(todoCfg.w);
+    setInterval(function(){
+      if(!tvis)return;var l=todoCfg.c.todos;if(!l.length)return;ti=(ti+1)%l.length;l[ti].d=!l[ti].d;LC.render(todoCfg.w,todoCfg.c);
+    },1700);
+  }
+
+  /* ---------- fonts marquee ---------- */
+  var FK=Object.keys(LC.FONTS);
+  function chips(host,keys){
+    var html=document.createDocumentFragment();
+    keys.concat(keys).forEach(function(k){
+      var f=LC.FONTS[k],c=document.createElement("div");c.className="chip";var fam=f.css+",system-ui,sans-serif";
+      c.innerHTML='<div class="big"></div><div><div class="sm"></div><div class="nm"></div></div>';
+      var big=c.children[0],sm=c.children[1].children[0],nm=c.children[1].children[1];
+      big.style.fontFamily=fam;big.style.fontWeight=f.dw;big.style.fontSize=(4*f.adj*0.85)+"rem";big.textContent="13";
+      sm.style.fontFamily=fam;sm.style.fontWeight=f.tw;sm.textContent="December 4:40 PM";nm.textContent=f.label;html.appendChild(c);
+    });
+    host.appendChild(html);
+  }
+  chips($("tr1"),FK);chips($("tr2"),FK.slice().reverse());
+
+  /* ---------- use cases ---------- */
+  [
+    ["Study","Count down to finals and keep your homework list in sight.",{name:"Finals week",countdown:true,countLabel:"Finals",showTime:false,showWeekday:true},"matcha"],
+    ["Work","A greeting, the time, and a second clock for the teammate far away.",{name:"Team clock",greeting:true,yourName:"Sam",clock2:true,clock2Label:"London",clock2Zone:"Europe/London",showDate:false,showTodos:false},"ocean"],
+    ["Plan","The whole month at a glance with today marked, plus your next steps.",{name:"This month",grid:true,showDate:false,showTime:false,showWeekday:true},"paper"]
+  ].forEach(function(u){
+    var cs=document.createElement("div");cs.className="case sc3";
+    var pane=document.createElement("div");pane.className="pane";pane.style.background=WALL[u[3]];var w=document.createElement("div");pane.appendChild(w);
+    var tx=document.createElement("div");tx.className="tx";tx.innerHTML="<h3></h3><p></p>";tx.children[0].textContent=u[0];tx.children[1].textContent=u[1];
+    cs.appendChild(pane);cs.appendChild(tx);$("cases").appendChild(cs);
+    mk(w,Object.assign({scale:78},u[2]),u[3]);
+  });
+
+  /* ---------- settings demo: the real settings list, in memory only ---------- */
+  var DEMO=Object.assign({},LC.DEFAULTS,{countDate:COUNT,todos:[{t:"Buy milk",d:true},{t:"Finish science essay",d:false}]});
+  var cfg=JSON.parse(JSON.stringify(DEMO));
+  var store={get:function(){return cfg},set:function(p){Object.assign(cfg,p);return cfg},
+    reset:function(){var t=cfg.todos;cfg=Object.assign({},JSON.parse(JSON.stringify(DEMO)),{todos:t})}};
+  var desk=$("desk"),w=$("dw");
+  LC.mount(w,{onTodos:function(list){store.set({todos:list})}});
+  function clamp(x,y){var r=desk.getBoundingClientRect();return [Math.max(0,Math.min(r.width-w.offsetWidth,x)),Math.max(30,Math.min(r.height-w.offsetHeight,y))]}
+  function place(x,y){var p=clamp(x,y);w.style.left=p[0]+"px";w.style.top=p[1]+"px"}
+  function draw(){LC.render(w,cfg);desk.style.height=Math.max(560,w.offsetHeight+110)+"px";place(w.offsetLeft,w.offsetTop)}
+  var sx,sy,ox,oy,on=false;
+  w.addEventListener("pointerdown",function(e){
+    if(cfg.lock||e.target.closest("button,input,.lc-txt"))return;
+    on=true;sx=e.clientX;sy=e.clientY;ox=w.offsetLeft;oy=w.offsetTop;w.setPointerCapture(e.pointerId);w.classList.add("drag");
+  });
+  w.addEventListener("pointermove",function(e){if(on)place(ox+e.clientX-sx,oy+e.clientY-sy)});
+  function end(){on=false;w.classList.remove("drag")}
+  w.addEventListener("pointerup",end);w.addEventListener("pointercancel",end);
+  w.addEventListener("keydown",function(e){
+    if(e.target!==w)return;
+    var d={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];
+    if(d){e.preventDefault();place(w.offsetLeft+d[0],w.offsetTop+d[1])}
+  });
+  window.addEventListener("resize",function(){place(w.offsetLeft,w.offsetTop)});
+  place(Math.max(20,desk.clientWidth*0.5-110),50);
+  draw();LC.run(w,function(){return cfg});
+  var form=LC.buildSettings($("ctl"),store,{onChange:draw},{desktop:false});
+  var rb=document.createElement("button");rb.type="button";rb.className="reset-demo";rb.textContent="Reset the demo";
+  rb.addEventListener("click",function(){store.reset();draw();form.refresh()});$("ctl").appendChild(rb);
+
+  /* ---------- scroll effects ---------- */
+  var els=Array.prototype.slice.call(document.querySelectorAll(".eyebrow,h2.sec,.sub,.fact,.lk,.bt,.case,.rc,.faq details,.card,.steps li,.get .lead,.warn,.src,.mq,.desk-head"));
+  if(!reduce&&"IntersectionObserver" in window){
+    els.forEach(function(el){el.classList.add("rv");var i=el.parentNode?Array.prototype.indexOf.call(el.parentNode.children,el):0;el.style.setProperty("--i",Math.min(i%6,5))});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);var n=e.target.querySelector&&e.target.querySelector("b[data-n]");if(n)count(n)}})},{threshold:.12,rootMargin:"0px 0px -6% 0px"});
+    els.concat([$("desk"),document.querySelector(".winx")]).forEach(function(el){io.observe(el)});
+  }
+  function count(n){var to=+n.dataset.n,t0=performance.now();(function f(t){var p=Math.min(1,(t-t0)/1100),e=1-Math.pow(1-p,3);n.textContent=Math.round(e*to);if(p<1)requestAnimationFrame(f);else n.textContent=to})(t0)}
+
+  var prog=$("prog"),nav=$("nav"),tk=false;
+  function frame(){tk=false;var y=window.scrollY,H=document.documentElement.scrollHeight-innerHeight;
+    prog.style.transform="scaleX("+(H>0?Math.min(1,y/H):0)+")";nav.classList.toggle("sc",y>10);tilt();
+    if(!reduce){var aur=document.querySelector(".aur");if(aur&&y<900)aur.style.transform="translateY("+(y*.25).toFixed(0)+"px)"}}
+  function req(){if(!tk){tk=true;requestAnimationFrame(frame)}}
+  window.addEventListener("scroll",req,{passive:true});window.addEventListener("resize",req);frame();
+
+  /* cards: spotlight + tilt toward the pointer, magnetic main button */
+  if(fine&&!reduce){
+    document.querySelectorAll(".sc3").forEach(function(c){
+      c.addEventListener("pointermove",function(e){
+        var r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+        c.style.setProperty("--mx",(x*100)+"%");c.style.setProperty("--my",(y*100)+"%");
+        c.style.transform="perspective(900px) rotateX("+((.5-y)*5).toFixed(2)+"deg) rotateY("+((x-.5)*6).toFixed(2)+"deg) translateY(-4px)";
+      });
+      c.addEventListener("pointerleave",function(){c.style.transform=""});
+    });
+    var mb=$("heroDl");
+    mb.addEventListener("pointermove",function(e){var r=mb.getBoundingClientRect();mb.style.transform="translate("+((e.clientX-r.left-r.width/2)*.2).toFixed(1)+"px,"+((e.clientY-r.top-r.height/2)*.3).toFixed(1)+"px)"});
+    mb.addEventListener("pointerleave",function(){mb.style.transform=""});
+    mb.style.transition="transform .2s ease-out, box-shadow .25s, background .25s";
+  }
+})();
+</script>
+</body>
 </html>

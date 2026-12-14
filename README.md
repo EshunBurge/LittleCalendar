@@ -60,3 +60,7 @@ Fonts: Jersey 15, VT323, Silkscreen, Figtree, Fredoka, JetBrains Mono, Fraunces 
 ## Looks
 
 The Look tab starts with nine ready-made looks (Lavender classic, Arcade night, Matcha desk, Paper and ink, Sunset, Green terminal, Ocean glass, Sketchbook, Rose quartz). Pick one, then change anything.
+
+## Website
+
+`index.html` in the repo root is the product website (served by GitHub Pages at https://eshunburge.github.io/ElectronCalendar/). The widget window of the desktop app is `widget.html`.

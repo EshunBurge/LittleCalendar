@@ -60,7 +60,7 @@ function createWindow() {
   }, loadPosition()));
 
   win.on("move", savePositionSoon);
-  win.loadFile("index.html");
+  win.loadFile("widget.html");
 }
 
 function openSettings(welcome) {
