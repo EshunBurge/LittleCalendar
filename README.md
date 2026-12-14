@@ -1,3 +1,3 @@
 # Little Calendar
 
-https://eshunburge.github.io/ElectronCalendar/
+https://eshunburge.github.io/LittleCalendar/
