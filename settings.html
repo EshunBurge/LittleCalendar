@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+    <title>Little Calendar settings</title>
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="widget.css" />
+    <link rel="stylesheet" href="settings-ui.css" />
+    <link rel="stylesheet" href="settings.css" />
+  </head>
+  <body>
+    <header>
+      <h1 id="heading">Settings</h1>
+      <p id="welcome" hidden>Welcome! Choose how your widget looks and what it shows. You can change all of this later from the three dots on the widget.</p>
+    </header>
+    <main>
+      <aside class="preview" aria-label="Live preview">
+        <div class="stage"><div id="pv"></div></div>
+        <p class="hint">Live preview. The widget on your desktop updates as you go.</p>
+      </aside>
+      <section id="form"></section>
+    </main>
+    <footer><button id="done" type="button">Done</button></footer>
+    <script src="widget.js"></script>
+    <script src="store.js"></script>
+    <script src="settings-ui.js"></script>
+    <script src="settings.js"></script>
+  </body>
+</html>

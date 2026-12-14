@@ -1,0 +1,193 @@
+/* Little Calendar widget styles. Shared by the app and the website demo.
+   Everything is sized in em so the Size setting scales the whole widget. */
+.lc {
+  color: var(--ink);
+  --o1: #F3E6FF; --o2: #E0BDFF; --bd: #C079FF; --in: #FFF1F8; --ib: #E5B3EA; --st: #7B3FC4; --ink: #2E1A52;
+  --pill: rgba(255, 255, 255, 0.78); --field: #FFFFFF;
+  --dfont: "Jersey 15", system-ui, sans-serif; --dw: 400; --dadj: 1.3;
+  --tfont: "Figtree", system-ui, sans-serif; --tw: 700; --tadj: 1;
+  --w: 13.375; --rad: 1.4em; --bw: 2px;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
+  width: calc(var(--w) * 1em);
+  padding: 1em 1.0625em;
+  border-radius: var(--rad);
+  border: var(--bw) solid var(--bd);
+  color: var(--ink);
+  font-family: var(--tfont);
+  font-size: 16px;
+  line-height: 1.25;
+  user-select: none;
+  -webkit-user-select: none;
+  background: linear-gradient(135deg, var(--o1), var(--o2));
+}
+
+.lc *, .lc *::before, .lc *::after { box-sizing: border-box; }
+.lc [hidden] { display: none !important; }
+.lc.bg-solid { background: var(--o1); }
+.lc.bg-dots { background: radial-gradient(var(--ib) 1.2px, transparent 1.6px) 0 0 / 0.7em 0.7em, linear-gradient(135deg, var(--o1), var(--o2)); }
+.lc.bg-grid { background: linear-gradient(var(--ib) 1px, transparent 1px) 0 0 / 1em 1em, linear-gradient(90deg, var(--ib) 1px, transparent 1px) 0 0 / 1em 1em, linear-gradient(135deg, var(--o1), var(--o2)); }
+
+/* ----- title pill ----- */
+.lc-title {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 1.9em;
+  padding: 0 2em;
+  justify-content: center;
+  align-items: center;
+  border-radius: 6.25em;
+  border: 1px solid var(--bd);
+  background: var(--pill);
+  color: var(--ink);
+  flex: none;
+  font-family: var(--dfont);
+  font-weight: var(--dw);
+  font-size: 1em;
+  line-height: 1;
+}
+
+.lc-titletext { font-size: calc(0.85em * var(--dadj)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.lc-gear {
+  font-size: 1em;
+  position: absolute;
+  top: 1em;
+  right: 1.45em;
+  height: 1.9em;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 0.45em;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* with no title pill, the button becomes a small chip in the corner */
+.lc.notitle { padding-top: 1.4em; }
+.lc.notitle .lc-gear { top: 0.35em; right: 0.5em; height: 1.4em; background: var(--pill); opacity: 0.6; }
+.lc.notitle .lc-gear:hover, .lc.notitle .lc-gear:focus-visible { opacity: 1; }
+
+.lc-gear i { width: 3px; height: 3px; background: var(--ink); }
+button.lc-gear:hover, button.lc-gear:focus-visible { background: var(--o2); outline: none; }
+
+/* ----- body ----- */
+.lc-body {
+  display: flex;
+  width: 100%;
+  min-height: 9.5em;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.75em 0.5em;
+  border-radius: calc(var(--rad) * 0.75);
+  border: 3px solid var(--ib);
+  background: var(--in);
+}
+
+.lc.nocard .lc-body { background: transparent; border-color: transparent; }
+
+.lc-greet { font-weight: var(--tw); font-size: calc(0.9em * var(--tadj)); text-align: center; }
+
+.lc-date { display: flex; flex-direction: column; align-items: center; gap: 0.1em; max-width: 100%; }
+
+.lc-wd {
+  order: -2;
+  font-family: var(--tfont); font-weight: var(--tw);
+  font-size: calc(0.8em * var(--tadj));
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--st);
+}
+
+.lc-day {
+  color: var(--ink);
+  text-shadow: 3px 3px 0 var(--ib);
+  font-family: var(--dfont); font-weight: var(--dw);
+  font-size: calc(5.2em * var(--dadj));
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-mon {
+  max-width: 100%;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-family: var(--dfont); font-weight: var(--dw);
+  font-size: calc(1.45em * var(--dadj));
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+}
+
+.lc-time {
+  color: var(--st);
+  font-family: var(--dfont); font-weight: var(--dw);
+  font-size: calc(1.45em * var(--dadj));
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-clock2 {
+  display: flex; gap: 0.6em; align-items: baseline; justify-content: center;
+  font-size: calc(0.9em * var(--tadj)); font-weight: var(--tw);
+}
+.lc-c2l { color: var(--st); }
+.lc-c2t { font-variant-numeric: tabular-nums; }
+
+/* ----- month grid ----- */
+.lc-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr); width: 100%;
+  font-size: calc(0.72em * var(--tadj)); text-align: center; font-weight: var(--tw);
+  row-gap: 0.15em;
+}
+.lc-grid .h { color: var(--st); }
+.lc-grid .d { line-height: 1.7; border-radius: 50%; font-variant-numeric: tabular-nums; }
+.lc-grid .today { background: var(--st); color: var(--in); }
+
+/* ----- countdown ----- */
+.lc-count { display: flex; align-items: baseline; justify-content: center; gap: 0.4em; text-align: center; flex-wrap: wrap; }
+.lc-count b { font-family: var(--dfont); font-weight: var(--dw); font-size: calc(1.9em * var(--dadj)); color: var(--st); line-height: 1; }
+.lc-note { text-align: center; font-style: italic; font-weight: var(--tw); font-size: calc(0.9em * var(--tadj)); line-height: 1.25; max-width: 100%; overflow-wrap: anywhere; padding: 0 0.3em; }
+.lc-count span { font-size: calc(0.85em * var(--tadj)); font-weight: var(--tw); }
+
+/* ----- to-dos ----- */
+.lc-todo { width: 100%; }
+.lc-todo.lead { border-top: 2px dashed var(--ib); padding-top: 0.5em; }
+.lc-todos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15em; }
+.lc-todos li { display: flex; align-items: center; gap: 0.45em; min-height: 1.5em; }
+
+.lc-check {
+  flex: none; width: 1em; height: 1em; padding: 0;
+  border: 2px solid var(--st); border-radius: 3px; background: var(--field); cursor: pointer;
+}
+.lc-check.done { background: var(--st); box-shadow: inset 0 0 0 2px var(--field); }
+.lc-check:focus-visible, .lc-del:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.lc-txt {
+  flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: calc(0.9em * var(--tadj)); font-weight: var(--tw); cursor: text;
+}
+.lc-txt.done { text-decoration: line-through; opacity: 0.55; }
+
+.lc-del {
+  flex: none; width: 1.1em; height: 1.1em; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ink); font-size: 1em; line-height: 1; opacity: 0; cursor: pointer;
+}
+.lc-todos li:hover .lc-del, .lc-del:focus-visible { opacity: 0.8; }
+.lc-del:hover { background: var(--ib); }
+
+.lc-todo input {
+  width: 100%; border: 2px solid var(--ib); border-radius: 0.5em; padding: 0.25em 0.45em;
+  background: var(--field); color: var(--ink);
+  font-family: var(--tfont); font-weight: var(--tw); font-size: calc(0.9em * var(--tadj));
+  user-select: text; -webkit-user-select: text; cursor: text;
+}
+.lc-todo input.edit { flex: 1; min-width: 0; padding: 0.1em 0.35em; }
+.lc-todo input::placeholder { color: var(--st); opacity: 0.85; }
+.lc-todo input:focus { outline: 2px solid var(--st); outline-offset: 1px; }
+.lc-add { margin: 0.3em 0 0; }

@@ -1,0 +1,4 @@
+html, body { margin: 0; background: transparent; overflow: hidden; }
+body { -webkit-app-region: drag; }
+.lc button, .lc input, .lc select { -webkit-app-region: no-drag; }
+.lc.locked { -webkit-app-region: no-drag; }

@@ -2,12 +2,83 @@
   "name": "little-calendar",
   "productName": "Little Calendar",
   "version": "1.0.0",
-  "description": "A minimal Electron calendar app",
+  "description": "A tiny desktop widget that shows the date, the time and your to-dos.",
+  "author": "Eshun Burge",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder"
   },
   "devDependencies": {
-    "electron": "^latest"
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "homepage": "https://github.com/EshunBurge/ElectronCalendar",
+  "build": {
+    "appId": "com.eshunburge.littlecalendar",
+    "productName": "Little Calendar",
+    "copyright": "Copyright \u00a9 2026 Eshun Burge",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "settings.html",
+      "script.js",
+      "settings.js",
+      "store.js",
+      "widget.js",
+      "settings-ui.js",
+      "widget.css",
+      "settings-ui.css",
+      "settings.css",
+      "app.css",
+      "fonts.css",
+      "assets/fonts/**",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "artifactName": "Little-Calendar-macOS.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Little-Calendar-Windows-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Utility",
+      "artifactName": "Little-Calendar-Linux.${ext}"
+    }
   }
 }

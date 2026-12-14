@@ -2,19 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Calendar Widget</title>
-    <link rel="stylesheet" href="styles.css" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+    <title>Little Calendar</title>
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="widget.css" />
+    <link rel="stylesheet" href="app.css" />
   </head>
-
   <body>
-    <div class="app">
-        <div class="title">Eshun's Calendar</div>
-        <div id="calendar">
-            <div id="day"></div>
-            <div id="month"></div>
-        </div>
-    </div>
-
+    <div id="app"></div>
+    <script src="widget.js"></script>
+    <script src="store.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
